@@ -206,9 +206,9 @@
             </button>
           </div>
           <label class="mt-2.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-300">
-            <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 시계 짹 소리 넣기
+            <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 시계 째각 소리 넣기
           </label>
-          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (짹 3번 + 띵동)</button>
+          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (째각 3번 + 띵동)</button>
           <p class="mt-2 text-[11px] text-slate-500 text-center">공유 화면이 뜨면 [이미지 저장] / [동영상 저장]을 누르세요</p>
           <p class="mt-1 text-[11px] text-slate-500 text-center">이모지 그림: Google Noto Emoji · <a href="emoji-LICENSE.txt" class="underline">Apache License 2.0</a></p>
         </div>
@@ -1304,31 +1304,35 @@
       }
       return b;
     }
-    // 시계 '짹' (실시간 녹화·미리 듣기용)
+    // 시계 '째-각' (실시간 녹화·미리 듣기용)
     function clockTick(ctx, dest, at) {
-      const src = ctx.createBufferSource();
-      src.buffer = clockNoise(ctx);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 5200;
-      bp.Q.value = 2.5;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(TICK_VOL * 0.8, at + 0.0005);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.025);
-      src.connect(bp).connect(g).connect(dest);
-      src.start(at);
-      src.stop(at + 0.04);
+      const click = (t, freq, q, vol, len) => {
+        const src = ctx.createBufferSource();
+        src.buffer = clockNoise(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = freq;
+        bp.Q.value = q;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.001);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        src.connect(bp).connect(g).connect(dest);
+        src.start(t);
+        src.stop(t + len + 0.01);
+      };
+      click(at, 4300, 3, TICK_VOL, 0.04);                 // 째
+      click(at + 0.004, 6500, 4, TICK_VOL * 0.4, 0.02);
+      click(at + 0.1, 2100, 5, TICK_VOL * 0.9, 0.04);     // 각
       const o = ctx.createOscillator(), g2 = ctx.createGain();
       o.type = 'sine';
-      o.frequency.setValueAtTime(3800, at);
-      o.frequency.linearRampToValueAtTime(2600, at + 0.03);
-      g2.gain.setValueAtTime(0, at);
-      g2.gain.linearRampToValueAtTime(TICK_VOL * 0.3, at + 0.0005);
-      g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
+      o.frequency.value = 850;
+      g2.gain.setValueAtTime(0, at + 0.1);
+      g2.gain.linearRampToValueAtTime(TICK_VOL * 0.22, at + 0.102);
+      g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.135);
       o.connect(g2).connect(dest);
-      o.start(at);
-      o.stop(at + 0.04);
+      o.start(at + 0.1);
+      o.stop(at + 0.15);
     }
 
     // 정답 공개 '띵동' 소리 (직접 합성). 째깍 소리보다 조금 또렷하게
@@ -1582,29 +1586,21 @@
       }
       const peak = (buf, from, to) => { let m = 0; for (let i = Math.floor(from * sampleRate); i < Math.min(buf.length, to * sampleRate); i++) m = Math.max(m, Math.abs(buf[i])); return m; };
 
-      // 1초에 한 번 '짹' (짧고 날카로운 소리, 매번 같은 소리)
+      // 1초마다 '째-각' (째: 밝고 높게 → 0.1초 뒤 각: 낮고 단단하게), 매초 같은 소리
       const TICK_PEAK = 0.19;               // 약 -14dB (확인받은 크기)
-      const jjaek = new Float32Array(N);
-      // 높은 음에서 살짝 내려가는 짧은 '짹' 음
-      function chirp(buf, start, f0, f1, len, vol) {
-        const n = Math.floor(len * sampleRate), s0 = Math.floor(start * sampleRate);
-        const k = Math.log(vol / 0.0001) / n;
-        let ph = 0;
-        for (let i = 0; i < n && s0 + i < buf.length; i++) {
-          const f = f0 + (f1 - f0) * i / n;
-          ph += 2 * Math.PI * f / sampleRate;
-          const env = i < 24 ? vol * i / 24 : vol * Math.exp(-k * i);
-          buf[s0 + i] += Math.sin(ph) * env;
-        }
-      }
+      const GAP = 0.1;
+      const jje = new Float32Array(N), gak = new Float32Array(N);
       for (let s = 0; s < Math.round(quizDur); s++) {
         const at = s + 0.02;
         seed = 12345;
-        click(jjaek, at, 5200, 2.5, 0.025, 0.8);
-        chirp(jjaek, at, 3800, 2600, 0.03, 0.5);
+        click(jje, at, 4300, 3, 0.04, 1.0);
+        click(jje, at + 0.004, 6500, 4, 0.02, 0.4);
+        seed = 54321;
+        click(gak, at + GAP, 2100, 5, 0.04, 1.0);
+        tone(gak, at + GAP, 850, 0.035, 0.25);
       }
-      const pj = peak(jjaek, 0, 1.2) || 1;
-      for (let i = 0; i < N; i++) out[i] += jjaek[i] * TICK_PEAK / pj;
+      const pj = peak(jje, 0, 1.2) || 1, pg = peak(gak, 0, 1.2) || 1;
+      for (let i = 0; i < N; i++) out[i] += jje[i] * TICK_PEAK / pj + gak[i] * TICK_PEAK * 0.9 / pg;
 
       // 정답 공개 띵동 (롱폼)
       if (quizDur < total) {
