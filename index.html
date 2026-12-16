@@ -82,6 +82,11 @@
                 <option value="color">🎨 색이 살짝 옅은 것 찾기</option>
                 <option value="size">🔍 크기가 살짝 작은 것 찾기</option>
               </optgroup>
+              <optgroup label="세기 · 단어">
+                <option value="count">🧮 개수 세기</option>
+                <option value="wordKo">🔠 숨은 한글 단어 찾기</option>
+                <option value="wordEn">🔡 숨은 영어 단어 찾기</option>
+              </optgroup>
             </select>
           </div>
           <div>
@@ -122,16 +127,26 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="baseChar" id="baseCharLabel" class="block text-xs font-bold text-slate-400 mb-1.5">배경 글자 (다수)</label>
-            <input type="text" id="baseChar" value="96" maxlength="4" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+            <input type="text" id="baseChar" value="96" maxlength="10" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
           </div>
           <div id="targetCharBox">
-            <label for="targetChar" class="block text-xs font-bold text-slate-400 mb-1.5">정답 글자 (1개)</label>
-            <input type="text" id="targetChar" value="69" maxlength="4" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-amber-300 focus:outline-none focus:border-amber-400" />
+            <label for="targetChar" id="targetCharLabel" class="block text-xs font-bold text-slate-400 mb-1.5">정답 글자 (1개)</label>
+            <input type="text" id="targetChar" value="69" maxlength="40" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-amber-300 focus:outline-none focus:border-amber-400" />
           </div>
           <div id="angleDiffBox" class="hidden">
             <label for="angleDiff" id="angleDiffLabel" class="block text-xs font-bold text-slate-400 mb-1.5">기울기 차이 (도°)</label>
             <input type="number" id="angleDiff" value="15" min="3" max="90" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-sky-300 focus:outline-none focus:border-amber-400" />
           </div>
+        </div>
+
+        <!-- 단어 숨기는 방향 -->
+        <div id="wordDirBox" class="hidden">
+          <label for="wordDir" class="block text-xs font-bold text-slate-400 mb-1.5">숨기는 방향 (난이도)</label>
+          <select id="wordDir" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+            <option value="hv">가로 · 세로 (쉬움)</option>
+            <option value="diag" selected>+ 대각선 (보통)</option>
+            <option value="all">+ 거꾸로까지 (어려움)</option>
+          </select>
         </div>
 
         <!-- 4. 행 / 열 설정 -->
@@ -185,6 +200,7 @@
             📲 사진첩에 바로 저장
           </button>
           <p class="mt-2 text-[11px] text-slate-500 text-center">공유 화면이 뜨면 [이미지 저장]을 누르세요</p>
+          <p class="mt-1 text-[11px] text-slate-500 text-center">이모지 그림: Google Noto Emoji · <a href="emoji-LICENSE.txt" class="underline">Apache License 2.0</a></p>
         </div>
       </section>
 
@@ -449,8 +465,28 @@
       color:  { name: '색 차이', kind: 'one', items: ['♥', '★', '●', '■', '🍎', '🐟', '🌸'],
         title: 'FIND THE LIGHTER ONE!', sub: '색이 살짝 옅은 하나를 찾으세요!', diffLabel: '옅어지는 정도 (%)', diff: 25, min: 5, max: 80 },
       size:   { name: '크기 차이', kind: 'one', items: ['●', '🐱', '한', '★', '🍩', '■'],
-        title: 'FIND THE SMALLER ONE!', sub: '크기가 살짝 작은 하나를 찾으세요!', diffLabel: '작아지는 정도 (%)', diff: 15, min: 5, max: 60 }
+        title: 'FIND THE SMALLER ONE!', sub: '크기가 살짝 작은 하나를 찾으세요!', diffLabel: '작아지는 정도 (%)', diff: 15, min: 5, max: 60 },
+      count:  { name: '개수 세기', kind: 'count', sub: '모두 몇 개일까요?', diffLabel: '세는 이모지 비율 (%)', diff: 14, min: 5, max: 40 },
+      wordKo: { name: '한글 단어', kind: 'word', lang: 'ko' },
+      wordEn: { name: '영어 단어', kind: 'word', lang: 'en' }
     };
+
+
+    // ===== 이모지 그림 (Google Noto Emoji, Apache License 2.0) — 앱 안에 저장된 emoji.webp 사용 =====
+    const EMOJI_KEYS = ["🍎", "🍓", "🍒", "🌹", "🐼", "🐨", "🐻", "🐹", "🐶", "🐱", "🐰", "🍊", "🍋", "🍑", "🥭", "🚗", "🚕", "🚙", "🚌", "⚽", "🏀", "🏐", "🎾", "🌸", "🌺", "🌷", "🌼", "🐟", "🐠", "🐡", "🐬", "😀", "😃", "😄", "😁", "🐧", "🐦", "🦆", "🐔", "🍦", "🍧", "🍨", "🧁", "⭐", "🌟", "✨", "💫", "🐸", "🐢", "🦎", "🐍", "🎈", "🎁", "🎀", "🎉", "🍩", "🍪", "🥯", "🥨", "🦁", "🐯", "🦊", "🦖", "🎸", "🦒", "🚀", "🍄", "🏠", "🌲", "✈", "🧭", "🔑", "✏", "🍌", "👀", "👇", "🔥", "❤", "😂", "🤔", "💯", "👍", "✅", "❌", "⏰", "🏆", "😎", "🧠", "👏", "💡", "❓", "❗", "🎯", "⏱", "🔍", "🙌", "😱", "🤩", "👉", "👆", "😍", "🥳", "🫣", "🤯", "💪", "🙏"];
+    const EMOJI_INDEX = new Map(EMOJI_KEYS.map((k, i) => [k, i]));
+    const SPRITE = { img: new Image(), ready: false, cell: 128, cols: 12 };
+    SPRITE.img.onload = () => { SPRITE.ready = true; drawQuiz(); };
+    SPRITE.img.src = 'emoji.webp';
+    const normEmoji = s => s.replace(/\uFE0F/g, '');
+    const emojiIndex = s => { const i = EMOJI_INDEX.get(normEmoji(s)); return i === undefined ? -1 : i; };
+    const SEGMENTER = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('ko', { granularity: 'grapheme' }) : null;
+    const splitG = s => SEGMENTER ? Array.from(SEGMENTER.segment(s), x => x.segment) : Array.from(s);
+
+    // 개수 세기용 비슷한 이모지 묶음, 숨은 단어 목록
+    const COUNT_GROUPS = [["🍎", "🍓", "🍒", "🌹"], ["🐼", "🐨", "🐻", "🐹"], ["🐶", "🐱", "🐹", "🐰"], ["🍊", "🍋", "🍑", "🥭"], ["🚗", "🚕", "🚙", "🚌"], ["⚽", "🏀", "🏐", "🎾"], ["🌸", "🌺", "🌷", "🌼"], ["🐟", "🐠", "🐡", "🐬"], ["😀", "😃", "😄", "😁"], ["🐧", "🐦", "🦆", "🐔"], ["🍦", "🍧", "🍨", "🧁"], ["⭐", "🌟", "✨", "💫"], ["🐸", "🐢", "🦎", "🐍"], ["🎈", "🎁", "🎀", "🎉"], ["🍩", "🍪", "🥯", "🥨"], ["🦁", "🐯", "🐱", "🦊"]];
+    const WORDS_KO = ["고양이", "강아지", "토끼", "호랑이", "사자", "코끼리", "기린", "원숭이", "판다", "여우", "늑대", "펭귄", "오리", "병아리", "돼지", "염소", "다람쥐", "거북이", "개구리", "나비", "개미", "잠자리", "고래", "상어", "문어", "오징어", "새우", "악어", "하마", "코알라", "캥거루", "부엉이", "독수리", "참새", "비둘기", "앵무새", "공룡", "너구리", "두더지", "고슴도치", "사슴", "낙타", "수달", "무당벌레", "달팽이", "얼룩말", "표범", "물개", "해파리", "불가사리", "사과", "바나나", "딸기", "포도", "수박", "참외", "복숭아", "오렌지", "레몬", "체리", "망고", "키위", "토마토", "감자", "고구마", "당근", "오이", "양파", "마늘", "버섯", "옥수수", "호박", "김치", "김밥", "떡볶이", "라면", "만두", "비빔밥", "불고기", "잡채", "냉면", "짜장면", "짬뽕", "치킨", "피자", "햄버거", "샌드위치", "우유", "치즈", "케이크", "쿠키", "사탕", "초콜릿", "아이스크림", "젤리", "과자", "주스", "콜라", "녹차", "계란", "두부", "국수", "도넛", "팝콘", "와플", "송편", "떡국", "호떡", "붕어빵", "솜사탕", "하늘", "바다", "구름", "무지개", "태양", "달님", "별빛", "바람", "눈사람", "호수", "나무", "장미", "해바라기", "튤립", "벚꽃", "단풍", "소나무", "잔디", "모래", "바위", "폭포", "파도", "번개", "노을", "새벽", "아침", "저녁", "밤하늘", "여름", "가을", "겨울", "햇살", "이슬", "달빛", "꽃잎", "나뭇잎", "열매", "씨앗", "새싹", "화분", "정원", "연못", "개울", "언덕", "동굴", "사막", "빙하", "화산", "지구", "우주", "행성", "은하수", "태풍", "소나기", "안개", "서리", "고드름", "눈꽃", "봄비", "도토리", "솔방울", "연필", "지우개", "공책", "가방", "책상", "의자", "시계", "안경", "우산", "모자", "신발", "양말", "장갑", "목도리", "거울", "침대", "베개", "이불", "냉장고", "세탁기", "텔레비전", "컴퓨터", "전화기", "카메라", "자전거", "자동차", "버스", "기차", "비행기", "로켓", "풍선", "인형", "로봇", "블록", "퍼즐", "크레파스", "색종이", "가위", "열쇠", "바구니", "접시", "숟가락", "젓가락", "냄비", "선물", "편지", "우주선", "별자리", "기차역", "칫솔", "수건", "비누", "리본", "왕관", "망원경", "나침반", "사다리", "트럭", "헬리콥터", "잠수함", "학교", "교실", "병원", "공원", "놀이터", "도서관", "시장", "마트", "은행", "우체국", "경찰서", "소방서", "동물원", "수족관", "놀이공원", "영화관", "부엌", "화장실", "거실", "엄마", "아빠", "할머니", "할아버지", "언니", "오빠", "누나", "동생", "친구", "선생님", "의사", "간호사", "요리사", "경찰관", "소방관", "가수", "화가", "농부", "우주인", "과학자", "미용실", "빵집", "꽃집", "사랑해", "행복", "기쁨", "웃음", "고마워", "미안해", "안녕", "축하해", "생일", "파티", "노래", "그림", "운동", "축구", "야구", "농구", "수영", "달리기", "줄넘기", "숨바꼭질", "보물", "모험", "마법", "요정", "공주", "왕자", "기사", "해적", "괴물", "유령", "천사", "별님", "꿈나라", "반짝", "두근두근", "깜짝", "퀴즈", "정답", "한국", "서울", "부산", "제주도", "태극기", "한글", "설날", "추석", "윷놀이", "연날리기", "팽이", "썰매", "눈싸움", "피아노", "기타", "바이올린", "북소리", "박수", "미소", "용기", "희망", "우정", "약속"];
+    const WORDS_EN = ["CAT", "DOG", "SUN", "MOON", "STAR", "FISH", "BIRD", "LION", "BEAR", "FROG", "DUCK", "GOAT", "WOLF", "DEER", "TIGER", "ZEBRA", "HORSE", "MOUSE", "SHEEP", "SNAKE", "WHALE", "SHARK", "PANDA", "KOALA", "OTTER", "EAGLE", "OWL", "BEE", "ANT", "BAT", "PIG", "COW", "HEN", "FOX", "CRAB", "SEAL", "CAMEL", "LLAMA", "PUPPY", "KITTY", "APPLE", "LEMON", "MANGO", "GRAPE", "PEACH", "MELON", "BERRY", "PEAR", "PLUM", "KIWI", "LIME", "CAKE", "BREAD", "PIZZA", "CANDY", "HONEY", "JUICE", "MILK", "RICE", "SOUP", "EGG", "TEA", "JAM", "PIE", "TACO", "DONUT", "CORN", "BEAN", "NUT", "BOOK", "PEN", "DESK", "CHAIR", "CLOCK", "LAMP", "DOOR", "BED", "SOFA", "CUP", "BOWL", "SPOON", "FORK", "PLATE", "BOX", "BAG", "HAT", "CAP", "SHOE", "SOCK", "COAT", "DRESS", "SHIRT", "RING", "KEY", "CAR", "BUS", "TRAIN", "SHIP", "BOAT", "PLANE", "BIKE", "KITE", "BALL", "DOLL", "GAME", "TOY", "ROBOT", "DRUM", "PIANO", "GLUE", "TAPE", "PAINT", "BRUSH", "TRUCK", "SONG", "MUSIC", "DANCE", "SMILE", "HAPPY", "LOVE", "HOPE", "JOY", "FUN", "PLAY", "JUMP", "RUN", "SWIM", "READ", "SING", "WALK", "RAIN", "SNOW", "WIND", "CLOUD", "STORM", "SKY", "SEA", "LAKE", "RIVER", "TREE", "LEAF", "ROSE", "PLANT", "GRASS", "HILL", "ROCK", "SAND", "BEACH", "FIRE", "ICE", "GOLD", "GIFT", "PARTY", "MAGIC", "QUEEN", "KING", "CROWN", "HOUSE", "HOME", "PARK", "ZOO", "CITY", "TOWN", "ROAD", "MAP", "BRAVE", "KIND", "SMART", "QUICK", "LUCKY", "SUNNY", "COOL", "WARM", "BLUE", "RED", "PINK", "GREEN", "BLACK", "WHITE", "BROWN", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SEVEN", "EIGHT", "NINE", "TEN", "HEART", "EARTH", "OCEAN", "SPACE", "ALIEN", "COMET", "ANGEL", "DREAM", "SLEEP", "NIGHT", "LIGHT", "WATER", "PAPER", "COLOR", "SHAPE", "QUIZ"];
 
     const FORMATS = {
       short: { w: 1080, h: 1920, rows: 10, cols: 10, aspect: '9/16', maxW: '360px' },
@@ -540,12 +576,65 @@
       ctx.restore();
     }
 
-    // 유형에 맞게 입력칸 / 라벨 / 프리셋 목록 전환
+    // ===== 글자 + 이모지 그림을 섞어 그리는 도구 =====
+    const fontPx = ctx => { const m = ctx.font.match(/(\d+(?:\.\d+)?)px/); return m ? parseFloat(m[1]) : 30; };
+
+    function richParts(ctx, text) {
+      const px = fontPx(ctx);
+      const parts = [];
+      let buf = '';
+      for (const g of splitG(text)) {
+        if (SPRITE.ready && emojiIndex(g) >= 0) {
+          if (buf) { parts.push({ t: buf }); buf = ''; }
+          parts.push({ e: g });
+        } else buf += g;
+      }
+      if (buf) parts.push({ t: buf });
+      for (const p of parts) p.w = p.t !== undefined ? ctx.measureText(p.t).width : px * 1.12;
+      return parts;
+    }
+    const measureRich = (ctx, text) => richParts(ctx, text).reduce((a, p) => a + p.w, 0);
+
+    function drawEmojiAt(ctx, e, cx, cy, size) {
+      const i = emojiIndex(e);
+      const sx = (i % SPRITE.cols) * SPRITE.cell, sy = Math.floor(i / SPRITE.cols) * SPRITE.cell;
+      ctx.drawImage(SPRITE.img, sx, sy, SPRITE.cell, SPRITE.cell, cx - size / 2, cy - size / 2, size, size);
+    }
+
+    // align: 'center' | 'left'  / stroke: 테두리 글씨
+    function drawRich(ctx, text, x, y, align, stroke) {
+      const parts = richParts(ctx, text);
+      const total = parts.reduce((a, p) => a + p.w, 0);
+      const px = fontPx(ctx);
+      let cx = align === 'left' ? x : x - total / 2;
+      const prev = ctx.textAlign;
+      ctx.textAlign = 'left';
+      for (const p of parts) {
+        if (p.t !== undefined) {
+          if (stroke) ctx.strokeText(p.t, cx, y);
+          ctx.fillText(p.t, cx, y);
+        } else {
+          drawEmojiAt(ctx, p.e, cx + p.w / 2, y, px * 1.02);
+        }
+        cx += p.w;
+      }
+      ctx.textAlign = prev;
+    }
+
+    // ===== 유형별 입력칸 / 프리셋 =====
     function applyModeUI(mode, resetDiff) {
       const M = MODES[mode] || MODES.number;
-      const isChar = M.kind === 'char';
-      document.getElementById('baseCharLabel').textContent = isChar ? '배경 글자 (다수)' : '배경 문자 / 이모지';
-      document.getElementById('targetCharBox').classList.toggle('hidden', !isChar);
+      const kind = M.kind;
+      const labels = {
+        char: ['배경 글자 (다수)', '정답 글자 (1개)'],
+        one: ['배경 문자 / 이모지', ''],
+        count: ['세는 이모지 (1개)', '섞을 이모지 (여러 개)'],
+        word: ['숨길 단어', '']
+      }[kind];
+      document.getElementById('baseCharLabel').textContent = labels[0];
+      document.getElementById('targetCharLabel').textContent = labels[1];
+      document.getElementById('targetCharBox').classList.toggle('hidden', !(kind === 'char' || kind === 'count'));
+      document.getElementById('wordDirBox').classList.toggle('hidden', kind !== 'word');
       document.getElementById('genLabel').textContent = M.name;
       document.getElementById('presetLabel').textContent = M.name;
 
@@ -561,14 +650,14 @@
         diffBox.classList.add('hidden');
       }
 
-      // 프리셋은 선택한 유형 것만
-      const sel = document.getElementById('preset');
-      const list = isChar ? M.presets : M.items.map(x => [x, x]);
-      sel.innerHTML = '<option value="">— 프리셋 고르기 —</option>' + list.map(([b, t]) => {
-        const v = `${b}|${t}`.replace(/"/g, '&quot;');
-        const label = isChar ? `${b}  속  ${t}` : b;
-        return `<option value="${v}">${label.replace(/</g, '&lt;')}</option>`;
-      }).join('');
+      let list;
+      if (kind === 'char') list = M.presets.map(([b, t]) => [b, t, `${b}  속  ${t}`]);
+      else if (kind === 'one') list = M.items.map(x => [x, x, x]);
+      else if (kind === 'count') list = COUNT_GROUPS.map(g => [g[0], g.slice(1).join(''), `${g[0]} 세기  (섞기: ${g.slice(1).join(' ')})`]);
+      else list = (M.lang === 'ko' ? WORDS_KO : WORDS_EN).map(w => [w, '', w]);
+      const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      document.getElementById('preset').innerHTML = '<option value="">— 프리셋 고르기 —</option>' +
+        list.map(([b, t, label]) => `<option value="${esc(b + '|' + t)}">${esc(label)}</option>`).join('');
     }
 
     function setQuiz(mode, base, target) {
@@ -581,8 +670,7 @@
     }
 
     function handleModeChange() {
-      const mode = document.getElementById('mode').value;
-      applyModeUI(mode, true);
+      applyModeUI(document.getElementById('mode').value, true);
       generateForMode();
     }
 
@@ -590,20 +678,24 @@
       const raw = document.getElementById('preset').value;
       if (!raw) return;
       const i = raw.indexOf('|');
-      const mode = document.getElementById('mode').value;
-      setQuiz(mode, raw.slice(0, i), raw.slice(i + 1));
+      setQuiz(document.getElementById('mode').value, raw.slice(0, i), raw.slice(i + 1));
     }
 
-    // 선택한 퀴즈 유형으로 새 문제 만들기 (직전 문제와 겹치지 않게)
+    const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+    // 선택한 유형으로 새 문제 (직전 문제와 겹치지 않게)
     function generateForMode() {
       const mode = document.getElementById('mode').value;
       const M = MODES[mode] || MODES.number;
-      const curBase = document.getElementById('baseChar').value;
-      const curTarget = document.getElementById('targetChar').value;
+      const curB = document.getElementById('baseChar').value;
+      const curT = document.getElementById('targetChar').value;
       let b, t;
       for (let i = 0; i < 20; i++) {
-        if (M.kind === 'char') { [b, t] = M.gen(); } else { b = t = pickOne(M.items); }
-        if (b !== curBase || t !== curTarget) break;
+        if (M.kind === 'char') [b, t] = M.gen();
+        else if (M.kind === 'one') b = t = pickOne(M.items);
+        else if (M.kind === 'count') { const g = shuffle(pickOne(COUNT_GROUPS)); b = g[0]; t = g.slice(1).join(''); }
+        else { b = pickOne(M.lang === 'ko' ? WORDS_KO : WORDS_EN); t = ''; }
+        if (b !== curB || t !== curT) break;
       }
       document.getElementById('baseChar').value = b;
       document.getElementById('targetChar').value = t;
@@ -618,14 +710,17 @@
       return [rows, cols];
     }
 
+    // 개수 세기 / 숨은 단어 판(그리드)은 한 번 만들어 두고 테마를 바꿔도 유지
+    let puzzle = null;
+
     function randomizePosition() {
       const [rows, cols] = clampRC();
-      ansRow = Math.floor(Math.random() * rows);
-      ansCol = Math.floor(Math.random() * cols);
+      ansRow = rnd(rows);
+      ansCol = rnd(cols);
+      puzzle = null;
       drawQuiz();
     }
 
-    // 완전 랜덤: 유형 + 문제 + 테마 + 칸 스타일
     function randomizeAll() {
       const mode = pickOne(Object.keys(MODES));
       document.getElementById('mode').value = mode;
@@ -633,6 +728,102 @@
       document.getElementById('theme').value = pickOne(Object.keys(THEMES));
       document.getElementById('cellStyle').value = pickOne(['plain', 'plain', 'tile', 'bubble', 'checker']);
       generateForMode();
+    }
+
+    // ===== 개수 세기 판 만들기 =====
+    function buildCount(target, others, rows, cols, ratio) {
+      const N = rows * cols;
+      const pool = others.length ? others : ['🍓'];
+      let n = Math.round(N * ratio / 100 * (0.8 + Math.random() * 0.4));
+      n = Math.max(1, Math.min(N - 1, n));
+      const idx = shuffle([...Array(N).keys()]).slice(0, n);
+      const set = new Set(idx);
+      const grid = [];
+      for (let i = 0; i < N; i++) grid.push(set.has(i) ? target : pickOne(pool));
+      return { grid, n };
+    }
+
+    // ===== 숨은 단어 판 만들기 =====
+    const DIRS = { hv: [[0, 1], [1, 0]], diag: [[0, 1], [1, 0], [1, 1], [-1, 1]],
+      all: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]] };
+    const ALL8 = DIRS.all;
+    const ARROW = { '0,1': '→', '1,0': '↓', '1,1': '↘', '-1,1': '↗', '0,-1': '←', '-1,0': '↑', '-1,-1': '↖', '1,-1': '↙' };
+    const EN_LOOK = { O: 'QDCG', Q: 'O', D: 'OB', C: 'GO', G: 'CO', E: 'FB', F: 'EP', B: 'ER', P: 'RB', R: 'PB', M: 'NW', N: 'MH', W: 'MV', V: 'UY', U: 'VJ', I: 'LT', L: 'I', T: 'I', K: 'XR', X: 'KY', S: 'Z', Z: 'S', H: 'N', A: 'R', Y: 'V', J: 'U' };
+
+    function koLookalikes(ch) {
+      const code = ch.charCodeAt(0) - 0xAC00;
+      if (code < 0 || code > 11171) return [];
+      const c = Math.floor(code / 588), j = Math.floor((code % 588) / 28), k = code % 28;
+      const out = [];
+      const alt = (pairs, v) => pairs.filter(p => p.includes(v)).map(p => p[0] === v ? p[1] : p[0]);
+      for (const c2 of alt(CHO_SWAP, c)) out.push(syl(c2, j, k));
+      for (const j2 of alt(JUNG_SWAP, j)) out.push(syl(c, j2, k));
+      for (const k2 of alt(JONG_SWAP, k)) out.push(syl(c, j, k2));
+      return out.filter(x => KS_SET.has(x) && x !== ch);
+    }
+
+    function fillerFor(chars, lang) {
+      const look = lang === 'ko' ? chars.flatMap(koLookalikes) : chars.flatMap(ch => (EN_LOOK[ch] || '').split(''));
+      return () => {
+        const r = Math.random();
+        if (r < 0.35) return pickOne(chars);
+        if (r < 0.7 && look.length) return pickOne(look);
+        if (lang === 'en') return String.fromCharCode(65 + rnd(26));
+        for (let t = 0; t < 30; t++) {
+          const x = syl(pickOne(COMMON_CHO), pickOne([0, 4, 8, 13, 18, 20, 1]), pickOne([0, 0, 0, 4, 8, 16, 21]));
+          if (KS_SET.has(x)) return x;
+        }
+        return pickOne(chars);
+      };
+    }
+
+    function buildWord(word, lang, rows, cols, dirKey) {
+      const chars = splitG(lang === 'en' ? word.toUpperCase().replace(/\s/g, '') : word.replace(/\s/g, ''));
+      const L = chars.length;
+      const fill = fillerFor(chars, lang);
+      const grid = [];
+      for (let r = 0; r < rows; r++) { grid.push([]); for (let c = 0; c < cols; c++) grid[r].push(fill()); }
+      if (L < 1) return { grid, cells: [], dir: [0, 1], ok: false };
+
+      // 들어갈 자리 찾기
+      const dirs = DIRS[dirKey] || DIRS.diag;
+      let place = null;
+      for (let t = 0; t < 400 && !place; t++) {
+        const [dr, dc] = pickOne(dirs);
+        const r0 = rnd(rows), c0 = rnd(cols);
+        const r1 = r0 + dr * (L - 1), c1 = c0 + dc * (L - 1);
+        if (r1 >= 0 && r1 < rows && c1 >= 0 && c1 < cols) place = { r0, c0, dr, dc };
+      }
+      if (!place) return { grid, cells: [], dir: [0, 1], ok: false };
+      const cells = chars.map((_, k) => [place.r0 + place.dr * k, place.c0 + place.dc * k]);
+      const own = new Set(cells.map(([r, c]) => r + ',' + c));
+      cells.forEach(([r, c], k) => { grid[r][c] = chars[k]; });
+
+      // 다른 곳에 같은 단어가 또 생기지 않게 지우기
+      for (let pass = 0; pass < 60; pass++) {
+        let fixed = false;
+        for (let r = 0; r < rows && !fixed; r++) for (let c = 0; c < cols && !fixed; c++) for (const [dr, dc] of ALL8) {
+          const pts = [];
+          let ok = true;
+          for (let k = 0; k < L; k++) {
+            const rr = r + dr * k, cc = c + dc * k;
+            if (rr < 0 || rr >= rows || cc < 0 || cc >= cols || grid[rr][cc] !== chars[k]) { ok = false; break; }
+            pts.push(rr + ',' + cc);
+          }
+          if (!ok) continue;
+          if (pts.every(p => own.has(p)) && r === place.r0 && c === place.c0 && dr === place.dr && dc === place.dc) continue;
+          const free = pts.filter(p => !own.has(p));
+          if (!free.length) continue; // 앞뒤가 같은 단어(예: 토마토)는 그대로 둠
+          const [fr, fc] = pickOne(free).split(',').map(Number);
+          let x = fill();
+          for (let t = 0; t < 20 && chars.includes(x); t++) x = fill();
+          grid[fr][fc] = x;
+          fixed = true;
+          break;
+        }
+        if (!fixed) break;
+      }
+      return { grid, cells, dir: [place.dr, place.dc], ok: true };
     }
 
     // 숏폼 / 롱폼 전환
@@ -659,7 +850,6 @@
       randomizePosition();
     }
 
-    // 정답 빨간 원 표시 토글
     function toggleAnswer() {
       showAnswer = !showAnswer;
       const btn = document.getElementById('toggleAnsBtn');
@@ -671,7 +861,6 @@
       drawQuiz();
     }
 
-    // 형식별 배치 좌표
     function getLayout(W, H) {
       if (format === 'long') {
         const px = 70, pw = 540;
@@ -696,7 +885,9 @@
       };
     }
 
-    // 핵심 캔버스 그리기
+    const WORD_HINT = { hv: '가로 · 세로 어딘가에 숨어 있어요!', diag: '가로 · 세로 · 대각선 어딘가에 숨어 있어요!', all: '거꾸로 숨어 있을 수도 있어요!' };
+
+    // ===== 핵심 캔버스 그리기 =====
     function drawQuiz() {
       try {
         const canvas = document.getElementById('quizCanvas');
@@ -704,33 +895,42 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        const W = canvas.width;
-        const H = canvas.height;
+        const W = canvas.width, H = canvas.height;
         const L = getLayout(W, H);
-
         const mode = document.getElementById('mode').value || 'number';
         const M = MODES[mode] || MODES.number;
-        const isChar = M.kind === 'char';
+        const kind = M.kind;
         const T = THEMES[document.getElementById('theme').value] || THEMES.cream;
 
         const baseChar = document.getElementById('baseChar').value || '96';
-        const targetChar = document.getElementById('targetChar').value || '69';
+        const targetChar = document.getElementById('targetChar').value || '';
         const [rows, cols] = clampRC();
         const badgeText = (document.getElementById('badgeText').value || '10-SECOND CHALLENGE!').trim();
         const subText = (document.getElementById('subText').value || 'Can you find it? 👀').trim();
         const diff = parseFloat(document.getElementById('angleDiff').value) || (M.diff || 15);
+        const dirKey = document.getElementById('wordDir').value || 'diag';
 
         if (ansRow >= rows) ansRow = rows - 1;
         if (ansCol >= cols) ansCol = cols - 1;
+
+        // 개수 세기 / 숨은 단어 판 준비 (입력이 바뀌면 다시 만듦)
+        const sig = [mode, baseChar, targetChar, rows, cols, kind === 'count' ? diff : '', kind === 'word' ? dirKey : ''].join('|');
+        if ((kind === 'count' || kind === 'word') && (!puzzle || puzzle.sig !== sig)) {
+          if (kind === 'count') {
+            const tgt = splitG(baseChar.trim())[0] || '🍎';
+            const others = splitG(targetChar.replace(/\s/g, '')).filter(x => normEmoji(x) !== normEmoji(tgt));
+            puzzle = { sig, target: tgt, ...buildCount(tgt, others, rows, cols, diff) };
+          } else {
+            puzzle = { sig, ...buildWord(baseChar.trim(), M.lang, rows, cols, dirKey) };
+            if (!puzzle.ok) showToast('단어가 판보다 길어요. 칸 수를 늘리거나 짧은 단어를 써 주세요.');
+          }
+        }
 
         const FONT = '"Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
         const fitFont = (weight, size, text, maxW) => {
           let s = size;
           ctx.font = `${weight} ${s}px ${FONT}`;
-          while (s > 16 && ctx.measureText(text).width > maxW) {
-            s -= 2;
-            ctx.font = `${weight} ${s}px ${FONT}`;
-          }
+          while (s > 16 && measureRich(ctx, text) > maxW) { s -= 2; ctx.font = `${weight} ${s}px ${FONT}`; }
           return s;
         };
 
@@ -739,41 +939,55 @@
         ctx.fillRect(0, 0, W, H);
         fillAndStrokeRoundRect(ctx, ...L.frame, null, T.frame, 4);
 
-        // 2. 상단 뱃지 (스톱워치 + 문구 가운데 정렬)
+        // 2. 상단 뱃지
         const B = L.badge;
         const badgeMidY = B.y + B.h / 2;
         fillAndStrokeRoundRect(ctx, B.x, B.y, B.w, B.h, B.h / 2, T.badgeBg, T.badgeBorder, 5);
-        ctx.save();
         const swD = 36, gap = 14;
         fitFont(900, 37, badgeText, B.w - swD - gap - 70);
-        const tw = ctx.measureText(badgeText).width;
+        const tw = measureRich(ctx, badgeText);
         const startX = B.x + (B.w - (swD + gap + tw)) / 2;
         drawStopwatch(ctx, startX + swD / 2, badgeMidY, swD);
         ctx.fillStyle = T.badgeText;
-        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(badgeText, startX + swD + gap, badgeMidY + 2);
-        ctx.restore();
+        drawRich(ctx, badgeText, startX + swD + gap, badgeMidY + 2, 'left');
 
         // 3. 문제 카드
         const C = L.card;
-        const cardCX = C.x + C.w / 2;
-        const cardMidY = C.y + C.h / 2;
+        const cardCX = C.x + C.w / 2, cardMidY = C.y + C.h / 2;
         fillAndStrokeRoundRect(ctx, C.x, C.y, C.w, C.h, 30, T.card, T.cardBorder, 5);
-        ctx.fillStyle = T.text;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.fillStyle = T.text;
 
-        if (isChar) {
+        // 카드 안 문구: [큰 제목 줄, 큰 강조 글자, 작은 설명]
+        let head, big, small;
+        if (kind === 'char') { head = 'FIND  ➔'; big = targetChar; small = ''; }
+        else if (kind === 'word') { head = 'FIND  ➔'; big = (M.lang === 'en' ? baseChar.toUpperCase() : baseChar).trim(); small = WORD_HINT[dirKey]; }
+        else if (kind === 'count') { head = 'HOW MANY'; big = (puzzle && puzzle.target) || baseChar; small = M.sub; }
+        else { head = null; small = M.sub; }
+
+        if (head) {
           if (L.twoLine) {
-            fitFont(900, 72, 'FIND', C.w - 60);
-            ctx.fillText('FIND  ➔', cardCX, C.y + 130);
-            fitFont(900, 220, targetChar, C.w - 80);
-            ctx.fillText(targetChar, cardCX, C.y + 350);
+            fitFont(900, 72, head, C.w - 60);
+            drawRich(ctx, head, cardCX, C.y + 130, 'center');
+            const bigTxt = kind === 'count' ? `${big} ?` : big;
+            fitFont(900, 200, bigTxt, C.w - 80);
+            drawRich(ctx, bigTxt, cardCX, C.y + (small ? 320 : 350), 'center');
+            if (small) {
+              fitFont(700, 32, small, C.w - 50);
+              ctx.fillStyle = T.subText;
+              drawRich(ctx, small, cardCX, C.y + C.h - 70, 'center');
+            }
           } else {
-            const head = `FIND  ➔  ${targetChar}`;
-            fitFont(900, 92, head, C.w - 60);
-            ctx.fillText(head, cardCX, cardMidY + 2);
+            const line = kind === 'count' ? `${head} ${big} ?` : `${head}  ${big}`;
+            fitFont(900, small ? 80 : 92, line, C.w - 60);
+            drawRich(ctx, line, cardCX, small ? cardMidY - 20 : cardMidY + 2, 'center');
+            if (small) {
+              fitFont(700, 33, small, C.w - 60);
+              ctx.fillStyle = T.subText;
+              drawRich(ctx, small, cardCX, cardMidY + 48, 'center');
+            }
           }
         } else if (L.twoLine) {
           const words = M.title.split(' ');
@@ -796,26 +1010,27 @@
 
         // 4. 메인 그리드
         const G = L.grid;
-        const cellW = G.w / cols;
-        const cellH = G.h / rows;
+        const cellW = G.w / cols, cellH = G.h / rows;
         const cellStyle = document.getElementById('cellStyle').value || 'plain';
         const shrink = cellStyle === 'plain' ? 1 : 0.86;
         let fontSize = Math.floor(Math.min(cellW * 0.64, cellH * 0.68) * shrink);
-
         const GRID_FONT = '"Apple SD Gothic Neo", "Malgun Gothic", monospace, sans-serif';
         ctx.font = `800 ${fontSize}px ${GRID_FONT}`;
-        const widest = Math.max(ctx.measureText(baseChar).width, isChar ? ctx.measureText(targetChar).width : 0);
-        const maxGlyphW = cellW * 0.86 * shrink;
-        if (widest > maxGlyphW) fontSize = Math.max(10, Math.floor(fontSize * maxGlyphW / widest));
-        ctx.font = `800 ${fontSize}px ${GRID_FONT}`;
+        if (kind === 'char' || kind === 'one') {
+          const widest = Math.max(measureRich(ctx, baseChar), kind === 'char' ? measureRich(ctx, targetChar) : 0);
+          const maxGlyphW = cellW * 0.86 * shrink;
+          if (widest > maxGlyphW) fontSize = Math.max(10, Math.floor(fontSize * maxGlyphW / widest));
+          ctx.font = `800 ${fontSize}px ${GRID_FONT}`;
+        }
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
+        const cellAt = (r, c) => [G.x + c * cellW + cellW / 2, G.y + r * cellH + cellH / 2];
+
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const cx = G.x + c * cellW + cellW / 2;
-            const cy = G.y + r * cellH + cellH / 2;
-            const isTarget = (r === ansRow && c === ansCol);
+            const [cx, cy] = cellAt(r, c);
+            const isTarget = (kind === 'char' || kind === 'one') && r === ansRow && c === ansCol;
 
             if (cellStyle === 'tile') {
               const pad = Math.min(cellW, cellH) * 0.07;
@@ -839,25 +1054,19 @@
             ctx.save();
             ctx.translate(cx, cy);
             ctx.fillStyle = T.text;
-            if (isChar) {
-              ctx.fillText(isTarget ? targetChar : baseChar, 0, 0);
-            } else if (mode === 'mirror') {
-              if (isTarget) ctx.scale(-1, 1);
-              ctx.fillText(baseChar, 0, 0);
-            } else if (mode === 'flip') {
-              if (isTarget) ctx.scale(1, -1);
-              ctx.fillText(baseChar, 0, 0);
-            } else if (mode === 'angle') {
-              ctx.rotate((-45 + (isTarget ? diff : 0)) * Math.PI / 180);
-              ctx.fillStyle = T.angleFill;
-              ctx.fillText(baseChar, 0, 0);
-            } else if (mode === 'color') {
-              ctx.fillStyle = T.angleFill;
-              if (isTarget) ctx.globalAlpha = Math.max(0.15, 1 - diff / 100);
-              ctx.fillText(baseChar, 0, 0);
-            } else if (mode === 'size') {
-              if (isTarget) { const k = Math.max(0.3, 1 - diff / 100); ctx.scale(k, k); }
-              ctx.fillText(baseChar, 0, 0);
+            if (kind === 'char') {
+              drawRich(ctx, isTarget ? targetChar : baseChar, 0, 0, 'center');
+            } else if (kind === 'count') {
+              drawRich(ctx, puzzle.grid[r * cols + c], 0, 0, 'center');
+            } else if (kind === 'word') {
+              drawRich(ctx, puzzle.grid[r][c], 0, 0, 'center');
+            } else {
+              if (mode === 'mirror' && isTarget) ctx.scale(-1, 1);
+              if (mode === 'flip' && isTarget) ctx.scale(1, -1);
+              if (mode === 'angle') { ctx.rotate((-45 + (isTarget ? diff : 0)) * Math.PI / 180); ctx.fillStyle = T.angleFill; }
+              if (mode === 'color') { ctx.fillStyle = T.angleFill; if (isTarget) ctx.globalAlpha = Math.max(0.15, 1 - diff / 100); }
+              if (mode === 'size' && isTarget) { const k = Math.max(0.3, 1 - diff / 100); ctx.scale(k, k); }
+              drawRich(ctx, baseChar, 0, 0, 'center');
             }
             ctx.restore();
 
@@ -871,29 +1080,79 @@
           }
         }
 
-        // 5. 하단 문구 + 댓글 유도 버튼
+        // 정답 표시: 개수 세기 = 번호 달린 원, 숨은 단어 = 캡슐
+        if (showAnswer && kind === 'count') {
+          const rad = Math.min(cellW, cellH);
+          let k = 0;
+          for (let i = 0; i < puzzle.grid.length; i++) {
+            if (puzzle.grid[i] !== puzzle.target) continue;
+            k++;
+            const [cx, cy] = cellAt(Math.floor(i / cols), i % cols);
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad * 0.47, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(4, rad * 0.07);
+            ctx.strokeStyle = T.ring;
+            ctx.stroke();
+            const bx = cx + rad * 0.33, by = cy - rad * 0.33, br = Math.max(12, rad * 0.2);
+            ctx.beginPath();
+            ctx.arc(bx, by, br, 0, Math.PI * 2);
+            ctx.fillStyle = T.ring;
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `900 ${Math.round(br * 1.1)}px ${FONT}`;
+            ctx.fillText(String(k), bx, by + 1);
+          }
+        }
+        if (showAnswer && kind === 'word' && puzzle.ok && puzzle.cells.length) {
+          const p0 = cellAt(...puzzle.cells[0]), p1 = cellAt(...puzzle.cells[puzzle.cells.length - 1]);
+          const rr = Math.min(cellW, cellH) * 0.44;
+          const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+          const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+          ctx.save();
+          ctx.translate(p0[0], p0[1]);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, Math.PI / 2, Math.PI * 1.5);
+          ctx.lineTo(len, -rr);
+          ctx.arc(len, 0, rr, -Math.PI / 2, Math.PI / 2);
+          ctx.closePath();
+          ctx.globalAlpha = 0.22;
+          ctx.fillStyle = T.ring;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = Math.max(4, rr * 0.14);
+          ctx.strokeStyle = T.ring;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 5. 하단 문구 + 댓글 버튼
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         fitFont(900, 54, subText, L.sub.maxW - 30);
         ctx.lineWidth = 11;
         ctx.lineJoin = 'round';
         ctx.strokeStyle = T.subStroke;
-        ctx.strokeText(subText, L.sub.cx, L.sub.y);
         ctx.fillStyle = T.subFill;
-        ctx.fillText(subText, L.sub.cx, L.sub.y);
+        drawRich(ctx, subText, L.sub.cx, L.sub.y, 'center', true);
 
         const P = L.pill;
         fillAndStrokeRoundRect(ctx, P.x, P.y, P.w, P.h, P.h / 2, T.pillBg, null, 0);
         ctx.fillStyle = T.pillText;
         fitFont(800, 34, 'COMMENT YOUR ANSWER! 👇', P.w - 40);
-        ctx.fillText('COMMENT YOUR ANSWER! 👇', P.x + P.w / 2, P.y + P.h / 2 + 1);
+        drawRich(ctx, 'COMMENT YOUR ANSWER! 👇', P.x + P.w / 2, P.y + P.h / 2 + 1, 'center');
 
+        // 정답 안내
         const infoEl = document.getElementById('answerInfo');
         if (infoEl) {
-          infoEl.innerHTML = `
-            <span class="font-bold text-emerald-400 shrink-0">✅ 정답 위치</span>
-            <span class="font-extrabold text-white text-right">위에서 ${ansRow + 1}번째 줄, 왼쪽에서 ${ansCol + 1}번째 칸</span>
-          `;
+          let ans;
+          if (kind === 'count') ans = `${puzzle.target} 모두 ${puzzle.n}개`;
+          else if (kind === 'word') ans = puzzle.ok
+            ? `위에서 ${puzzle.cells[0][0] + 1}줄, 왼쪽에서 ${puzzle.cells[0][1] + 1}칸부터 ${ARROW[puzzle.dir.join(',')]} 방향`
+            : '단어가 판에 들어가지 않아요';
+          else ans = `위에서 ${ansRow + 1}번째 줄, 왼쪽에서 ${ansCol + 1}번째 칸`;
+          infoEl.innerHTML = '<span class="font-bold text-emerald-400 shrink-0">✅ 정답</span><span class="font-extrabold text-white text-right"></span>';
+          infoEl.lastElementChild.textContent = ans;
         }
       } catch (err) {
         console.error('drawQuiz error:', err);
