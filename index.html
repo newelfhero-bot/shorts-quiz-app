@@ -206,9 +206,9 @@
             </button>
           </div>
           <label class="mt-2.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-300">
-            <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 째깍 효과음 넣기
+            <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 시계 똑딱 소리 넣기
           </label>
-          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (째깍 3번 + 띵동)</button>
+          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (똑딱 3번 + 띵동)</button>
           <p class="mt-2 text-[11px] text-slate-500 text-center">공유 화면이 뜨면 [이미지 저장] / [동영상 저장]을 누르세요</p>
           <p class="mt-1 text-[11px] text-slate-500 text-center">이모지 그림: Google Noto Emoji · <a href="emoji-LICENSE.txt" class="underline">Apache License 2.0</a></p>
         </div>
@@ -1288,7 +1288,50 @@
     function cancelRecording() { cancelRec = true; }
 
     // 째깍 소리와 정답 효과음 (직접 합성한 소리라 저작권 걱정 없음)
-    const TICK_VOL = 0.2; // 째깍 소리 크기
+    const TICK_VOL = 0.7; // 시계 소리 크기
+
+    // 시계 '똑딱' 소리 (직접 합성): 짧은 잡음을 좁은 대역으로 걸러 나무 시계 같은 딸깍 소리를 만듦
+    // 짝수 초 = '똑'(조금 높게), 홀수 초 = '딱'(조금 낮게)
+    const noiseCache = new WeakMap();
+    function clockNoise(ctx) {
+      let b = noiseCache.get(ctx);
+      if (!b) {
+        const n = Math.floor(ctx.sampleRate * 0.06);
+        b = ctx.createBuffer(1, n, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        let seed = 12345;
+        for (let i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }
+        noiseCache.set(ctx, b);
+      }
+      return b;
+    }
+    function clockTick(ctx, dest, at, index) {
+      const tock = index % 2 === 1;
+      // 딸깍 (잡음 + 대역 필터)
+      const src = ctx.createBufferSource();
+      src.buffer = clockNoise(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = tock ? 2000 : 2800;
+      bp.Q.value = 5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(TICK_VOL, at + 0.001);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.035);
+      src.connect(bp).connect(g).connect(dest);
+      src.start(at);
+      src.stop(at + 0.06);
+      // 나무 울림 (짧은 저음)
+      const o = ctx.createOscillator(), g2 = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = tock ? 900 : 1250;
+      g2.gain.setValueAtTime(0, at);
+      g2.gain.linearRampToValueAtTime(TICK_VOL * 0.18, at + 0.002);
+      g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
+      o.connect(g2).connect(dest);
+      o.start(at);
+      o.stop(at + 0.05);
+    }
 
     // 정답 공개 '띵동' 소리 (직접 합성). 째깍 소리보다 조금 또렷하게
     function addChime(actx, dest, at) {
@@ -1325,15 +1368,7 @@
       if (withReveal) addChime(actx, dest, startAt + quizDur);
       for (let s = 0; s < Math.round(quizDur); s++) {
         const at = startAt + s;
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = 'triangle';
-        o.frequency.value = 1000;
-        g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(TICK_VOL, at + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
-        o.connect(g).connect(dest);
-        o.start(at);
-        o.stop(at + 0.1);
+        clockTick(actx, dest, at, s);
       }
     }
 
@@ -1462,15 +1497,7 @@
       const octx = new OAC(1, Math.ceil(sampleRate * total), sampleRate);
       for (let s = 0; s < Math.round(quizDur); s++) {
         const at = s + 0.02;
-        const o = octx.createOscillator(), g = octx.createGain();
-        o.type = 'triangle';
-        o.frequency.value = 1000;
-        g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(TICK_VOL, at + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
-        o.connect(g).connect(octx.destination);
-        o.start(at);
-        o.stop(at + 0.1);
+        clockTick(octx, octx.destination, at, s);
       }
       if (quizDur < total) addChime(octx, octx.destination, quizDur + 0.02);
       const buf = await new Promise((ok, no) => {
@@ -1529,9 +1556,8 @@
       const sampleRate = 48000;
       const pcm = await renderTicks(total, quizDur, sampleRate);
       if (!pcm) return null;
-      let aac = null;
-      try { aac = await encodeAAC(pcm, sampleRate); } catch (e) { aac = null; }
-      return aac || pcmTrack(pcm, sampleRate);
+      // 아이폰에서 AAC로 압축하면 소리가 안 나는 문제가 있어 항상 무압축 소리(MOV)로 저장
+      return pcmTrack(pcm, sampleRate);
     }
 
     async function pickVideoConfig(w, h) {
