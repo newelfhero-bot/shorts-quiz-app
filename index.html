@@ -43,6 +43,7 @@
           <span>iOS Safari 완벽 호환</span>
         </div>
         <h1 class="text-xl sm:text-2xl font-black text-white">유튜브 퀴즈 이미지 생성기</h1>
+        <span id="offlineState" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 mt-1">오프라인 상태 확인 중…</span>
       </div>
       <p class="text-xs sm:text-sm text-slate-400">
         숏폼·롱폼 퀴즈를 만들고 <span class="text-amber-300 font-bold">[📲 사진첩에 바로 저장]</span>으로 저장하세요.
@@ -1202,10 +1203,30 @@
     }
 
     // 오프라인 사용을 위한 서비스 워커 등록
+    // 오프라인 준비 상태를 화면에 표시
+    const NEEDED = ['index.html', 'emoji.webp'];
+    async function checkOffline() {
+      const el = document.getElementById('offlineState');
+      if (!el) return;
+      const set = (txt, cls) => { el.textContent = txt; el.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ' + cls; };
+      if (!('serviceWorker' in navigator) || !window.caches) { set('⚠️ 이 브라우저는 오프라인 미지원', 'bg-rose-500/15 text-rose-300'); return; }
+      try {
+        const keys = await caches.keys();
+        let ok = false;
+        for (const k of keys) {
+          const c = await caches.open(k);
+          const hits = await Promise.all(NEEDED.map(f => c.match(f)));
+          if (hits.every(Boolean)) { ok = true; break; }
+        }
+        if (ok) set('✅ 오프라인 사용 준비 완료', 'bg-emerald-500/15 text-emerald-300');
+        else { set('⏳ 오프라인 준비 중… 인터넷 연결을 유지해 주세요', 'bg-amber-400/15 text-amber-300'); setTimeout(checkOffline, 2000); }
+      } catch (e) { set('⚠️ 오프라인 저장 확인 실패', 'bg-rose-500/15 text-rose-300'); }
+    }
+
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      });
+      navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(checkOffline).catch(checkOffline);
+    } else {
+      setTimeout(checkOffline, 0);
     }
 
     // 시작: 저장된 형식 복원 → 숫자 유형 문제
