@@ -163,16 +163,16 @@
           <span class="text-slate-400">정답 위치 계산 중...</span>
         </div>
 
-        <!-- 액션 버튼들 -->
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="generateForMode()" class="w-full py-3 px-1 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm leading-tight transition">
-            ✨ 새 문제<br><span id="genLabel" class="text-[11px] font-bold opacity-90">숫자</span>
+        <!-- 액션 버튼들 (2칸) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="generateForMode()" class="col-span-2 w-full py-3.5 px-3 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-base transition">
+            ✨ <span id="genLabel">숫자</span> 새 문제
           </button>
-          <button type="button" onclick="randomizePosition()" class="w-full py-3 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-bold text-sm leading-tight border border-slate-700 transition">
-            🔄 정답<br><span class="text-[11px] opacity-90">위치 변경</span>
+          <button type="button" onclick="randomizePosition()" class="w-full py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-bold text-sm border border-slate-700 transition">
+            🔄 정답 위치 변경
           </button>
-          <button type="button" id="toggleAnsBtn" onclick="toggleAnswer()" class="w-full py-3 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-extrabold text-sm leading-tight border border-slate-700 transition">
-            ⭕ 정답 표시<br><span id="ansState" class="text-[11px] opacity-90">OFF</span>
+          <button type="button" id="toggleAnsBtn" onclick="toggleAnswer()" class="w-full py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-extrabold text-sm border border-slate-700 transition">
+            ⭕ 정답 표시 <span id="ansState">OFF</span>
           </button>
         </div>
 
