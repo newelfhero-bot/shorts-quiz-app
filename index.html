@@ -165,8 +165,11 @@
 
         <!-- 액션 버튼들 (2칸) -->
         <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="generateForMode()" class="col-span-2 w-full py-3.5 px-3 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-base transition">
+          <button type="button" onclick="generateForMode()" class="w-full py-3.5 px-3 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">
             ✨ <span id="genLabel">숫자</span> 새 문제
+          </button>
+          <button type="button" onclick="randomizeAll()" class="w-full py-3.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-black text-sm transition">
+            🎲 완전 랜덤
           </button>
           <button type="button" onclick="randomizePosition()" class="w-full py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-bold text-sm border border-slate-700 transition">
             🔄 정답 위치 변경
