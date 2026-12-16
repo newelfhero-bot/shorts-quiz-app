@@ -208,7 +208,7 @@
           <label class="mt-2.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-300">
             <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 시계 째각 소리 넣기
           </label>
-          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (째각 3번 + 띵동)</button>
+          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (째·깍·째 + 띵동)</button>
           <p class="mt-2 text-[11px] text-slate-500 text-center">공유 화면이 뜨면 [이미지 저장] / [동영상 저장]을 누르세요</p>
           <p class="mt-1 text-[11px] text-slate-500 text-center">이모지 그림: Google Noto Emoji · <a href="emoji-LICENSE.txt" class="underline">Apache License 2.0</a></p>
         </div>
@@ -1304,15 +1304,15 @@
       }
       return b;
     }
-    // 시계 초침 '째각' (1초에 한 번, 매번 같은 소리): 짧은 '째' + 바로 이어지는 '각'
-    function clockTick(ctx, dest, at) {
-      const click = (t, freq, vol, len) => {
+    // 시계 '째'·'깍' 번갈아 (실시간 녹화·미리 듣기용)
+    function clockTick(ctx, dest, at, index) {
+      const click = (t, freq, q, vol, len) => {
         const src = ctx.createBufferSource();
         src.buffer = clockNoise(ctx);
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
         bp.frequency.value = freq;
-        bp.Q.value = 6;
+        bp.Q.value = q;
         const g = ctx.createGain();
         g.gain.setValueAtTime(0, t);
         g.gain.linearRampToValueAtTime(vol, t + 0.001);
@@ -1321,17 +1321,21 @@
         src.start(t);
         src.stop(t + len + 0.01);
       };
-      click(at, 3600, TICK_VOL * 0.6, 0.018);          // 째
-      click(at + 0.028, 2400, TICK_VOL, 0.035);        // 각
-      const o = ctx.createOscillator(), g2 = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.value = 1100;
-      g2.gain.setValueAtTime(0, at + 0.028);
-      g2.gain.linearRampToValueAtTime(TICK_VOL * 0.12, at + 0.03);
-      g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
-      o.connect(g2).connect(dest);
-      o.start(at + 0.028);
-      o.stop(at + 0.08);
+      if (index % 2 === 0) {
+        click(at, 4300, 3, TICK_VOL, 0.045);
+        click(at + 0.004, 6500, 4, TICK_VOL * 0.4, 0.02);
+      } else {
+        click(at, 2100, 5, TICK_VOL, 0.04);
+        const o = ctx.createOscillator(), g2 = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = 850;
+        g2.gain.setValueAtTime(0, at);
+        g2.gain.linearRampToValueAtTime(TICK_VOL * 0.25, at + 0.002);
+        g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.035);
+        o.connect(g2).connect(dest);
+        o.start(at);
+        o.stop(at + 0.05);
+      }
     }
 
     // 정답 공개 '띵동' 소리 (직접 합성). 째깍 소리보다 조금 또렷하게
@@ -1585,18 +1589,22 @@
       }
       const peak = (buf, from, to) => { let m = 0; for (let i = Math.floor(from * sampleRate); i < Math.min(buf.length, to * sampleRate); i++) m = Math.max(m, Math.abs(buf[i])); return m; };
 
-      // 째각 (1초에 한 번, 모두 같은 소리)
-      const ticks = new Float32Array(N);
+      // 1초에 한 번: 짝수 초 '째'(밝고 높게), 홀수 초 '깍'(낮고 단단하게)
+      const TICK_PEAK = 0.19;               // 약 -14dB (확인받은 크기)
+      const jje = new Float32Array(N), kkak = new Float32Array(N);
       for (let s = 0; s < Math.round(quizDur); s++) {
         const at = s + 0.02;
-        seed = 12345; // 매번 똑같은 째각 소리
-        click(ticks, at, 3600, 6, 0.018, 0.6);
-        click(ticks, at + 0.028, 2400, 6, 0.035, 1.0);
-        tone(ticks, at + 0.028, 1100, 0.03, 0.12);
+        seed = 12345; // 같은 글자는 매번 똑같은 소리
+        if (s % 2 === 0) {
+          click(jje, at, 4300, 3, 0.045, 1.0);
+          click(jje, at + 0.004, 6500, 4, 0.02, 0.4);
+        } else {
+          click(kkak, at, 2100, 5, 0.04, 1.0);
+          tone(kkak, at, 850, 0.035, 0.25);
+        }
       }
-      const tp = peak(ticks, 0, Math.min(total, 1.2)) || 1;
-      const TICK_PEAK = 0.19;               // 약 -14dB (확인받은 크기)
-      for (let i = 0; i < N; i++) out[i] += ticks[i] * TICK_PEAK / tp;
+      const pj = peak(jje, 0, 1.2) || 1, pk = peak(kkak, 1, 2.2) || 1;
+      for (let i = 0; i < N; i++) out[i] += jje[i] * TICK_PEAK / pj + kkak[i] * TICK_PEAK / pk;
 
       // 정답 공개 띵동 (롱폼)
       if (quizDur < total) {
