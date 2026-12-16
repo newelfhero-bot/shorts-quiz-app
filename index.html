@@ -215,13 +215,42 @@
       </section>
 
       <!-- 우측 실시간 캔버스 미리보기 -->
-      <section class="lg:col-span-7 flex flex-col items-center lg:sticky lg:top-4">
+      <section class="lg:col-span-7 flex flex-col items-center">
         <div id="previewBox" class="w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-[#fcf9f0]" style="max-width:360px;aspect-ratio:9/16">
           <canvas id="quizCanvas" width="1080" height="1920" class="w-full h-full block"></canvas>
         </div>
         <p class="mt-2.5 text-xs text-slate-400 text-center">
           실시간 미리보기 (저장 시 <strong id="sizeLabel" class="text-slate-200">1080 × 1920px</strong> 원본 화질)
         </p>
+
+        <!-- 유튜브 썸네일 (롱폼 전용) -->
+        <div id="thumbSection" class="hidden w-full mt-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+          <h2 class="text-sm font-black text-white">🖼️ 유튜브 썸네일 <span class="text-slate-400 font-bold">1280 × 720</span></h2>
+          <canvas id="thumbCanvas" width="1280" height="720" class="w-full rounded-xl border-2 border-slate-700 block" style="aspect-ratio:16/9"></canvas>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="col-span-2">
+              <label for="thumbBig" class="block text-xs font-bold text-slate-400 mb-1.5">큰 문구</label>
+              <input type="text" id="thumbBig" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div class="col-span-2">
+              <label for="thumbSmall" class="block text-xs font-bold text-slate-400 mb-1.5">작은 문구</label>
+              <input type="text" id="thumbSmall" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="thumbN" class="block text-xs font-bold text-slate-400 mb-1.5">문제 수</label>
+              <input type="number" id="thumbN" value="6" min="1" max="30" oninput="refreshThumbN()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="thumbBadge" class="block text-xs font-bold text-slate-400 mb-1.5">모서리 배지</label>
+              <input type="text" id="thumbBadge" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="shuffleThumb()" class="w-full py-3.5 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">🎲 썸네일 새로 섞기</button>
+            <button type="button" onclick="saveThumb()" class="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-black text-sm transition">📲 썸네일 저장</button>
+          </div>
+          <p class="text-[11px] text-slate-500">문구 · 배경 · 이모지 · 배치가 누를 때마다 다르게 섞여요. 썸네일 속 퀴즈 판은 지금 롱폼 문제로 그려져요. 문구는 직접 고칠 수도 있어요.</p>
+        </div>
       </section>
 
     </main>
@@ -872,7 +901,8 @@
       box.style.aspectRatio = F.aspect;
       box.style.maxWidth = F.maxW;
       document.getElementById('sizeLabel').textContent = `${F.w} × ${F.h}px`;
-      document.getElementById('vidLabel').textContent = `${format === 'long' ? 30 : 10}초 MP4`;
+      document.getElementById('vidLabel').textContent = `${format === 'long' ? 30 : 10}초 동영상`;
+      document.getElementById('thumbSection').classList.toggle('hidden', format !== 'long');
       document.getElementById('rows').value = F.rows;
       document.getElementById('cols').value = F.cols;
       for (const [id, key] of [['fmtShort', 'short'], ['fmtLong', 'long']]) {
@@ -1199,6 +1229,9 @@
           infoEl.innerHTML = '<span class="font-bold text-emerald-400 shrink-0">✅ 정답</span><span class="font-extrabold text-white text-right"></span>';
           infoEl.lastElementChild.textContent = ans;
         }
+        if (format === 'long' && !videoFx) {
+          if (!thumbState) shuffleThumb(); else drawThumb();
+        }
       } catch (err) {
         console.error('drawQuiz error:', err);
         showToast('화면 그리기 중 오류가 발생했습니다: ' + err.message);
@@ -1247,6 +1280,331 @@
     }
 
     // 오프라인 사용을 위한 서비스 워커 등록
+
+    // ===== 유튜브 썸네일 (롱폼 전용, 1280×720) =====
+    // {n} 자리에는 '문제 수'가 들어감
+    const THUMB_BIG = [
+      '{n}문제 다 찾으면 천재!', '99%가 못 찾는 퀴즈', '끝까지 찾을 수 있을까?', '눈썰미 테스트 {n}단계',
+      '10초 안에 찾아보세요!', '상위 1% 눈썰미 도전', '두뇌 훈련 퀴즈 {n}문제', '다른 하나를 찾아라!',
+      '숨은 그림 찾기 {n}단계', '집중력 최강자는 누구?', '{n}개 다 맞히면 레전드', '이거 찾으면 진짜 대박',
+      'ONLY 1% CAN FIND IT!', 'FIND THE ODD ONE OUT', '{n} LEVELS · CAN YOU WIN?', 'SPOT IT IN 10 SECONDS!'
+    ];
+    const THUMB_SMALL = [
+      '단계가 올라갈수록 어려워져요', '정답은 영상 안에서 공개!', '가족과 함께 도전해 보세요', '몇 개 맞혔는지 댓글로 👇',
+      '집중력 · 관찰력 테스트', '마지막 문제가 진짜 어려워요', '친구에게도 보내 보세요', '10초 타이머 · 정답 공개',
+      'Can you beat all {n} levels?', 'Comment your score! 👇', 'Answers revealed! 🎉', 'Test your eyes 👀'
+    ];
+    const THUMB_BADGE = ['{n} LEVELS', 'HARD', 'NEW', '🔥 도전', '{n}문제', 'LEVEL UP', '난이도 ★★★', 'QUIZ'];
+    const THUMB_EMOJI = ['👀', '🔍', '🤯', '😱', '🧠', '🔥', '🏆', '💯', '🎯', '⭐', '🤩', '❓', '😎', '🙌'];
+
+    // 배경 8종: 배경 그리기 + 글자 색 세트
+    const THUMB_BGS = [
+      { name: '햇살 노랑', c1: '#ffd43b', c2: '#ff922b', pat: 'rays', ray: 'rgba(255,255,255,.28)', fill: '#ffffff', stroke: '#1a1a1a', accent: '#d6336c', ribbon: '#1a1a1a', ribbonText: '#ffe066' },
+      { name: '불꽃 빨강', c1: '#ff6b6b', c2: '#c92a2a', pat: 'stripes', ray: 'rgba(255,255,255,.12)', fill: '#ffe066', stroke: '#1a1a1a', accent: '#ffffff', ribbon: '#ffffff', ribbonText: '#c92a2a' },
+      { name: '하늘 점무늬', c1: '#74c0fc', c2: '#1971c2', pat: 'dots', ray: 'rgba(255,255,255,.22)', fill: '#ffffff', stroke: '#0b2545', accent: '#ffd43b', ribbon: '#ffd43b', ribbonText: '#0b2545' },
+      { name: '보라 반짝', c1: '#da77f2', c2: '#5f3dc4', pat: 'sparkle', ray: 'rgba(255,255,255,.7)', fill: '#ffffff', stroke: '#2b124c', accent: '#ffe066', ribbon: '#ffe066', ribbonText: '#2b124c' },
+      { name: '초록 체크', c1: '#69db7c', c2: '#2f9e44', pat: 'checker', ray: 'rgba(255,255,255,.16)', fill: '#ffffff', stroke: '#113b1d', accent: '#ffe066', ribbon: '#113b1d', ribbonText: '#ffffff' },
+      { name: '네온 밤', c1: '#1b1f3b', c2: '#0b0d1a', pat: 'neon', ray: 'rgba(77,171,247,.35)', fill: '#ffe066', stroke: '#000000', accent: '#f783ac', ribbon: '#f783ac', ribbonText: '#0b0d1a' },
+      { name: '민트 꽃가루', c1: '#96f2d7', c2: '#20c997', pat: 'confetti', ray: '', fill: '#ffffff', stroke: '#063b2f', accent: '#ff6b6b', ribbon: '#ff6b6b', ribbonText: '#ffffff' },
+      { name: '만화 폭발', c1: '#fff3bf', c2: '#ffd43b', pat: 'burst', ray: 'rgba(255,107,107,.25)', fill: '#ff6b6b', stroke: '#1a1a1a', accent: '#1971c2', ribbon: '#1971c2', ribbonText: '#ffffff' }
+    ];
+
+    // 같은 설정이면 같은 그림이 나오도록 고정된 난수
+    function mulberry32(a) {
+      return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    }
+
+    let thumbState = null;
+    const thumbN = () => Math.max(1, Math.min(30, parseInt(document.getElementById('thumbN').value, 10) || 6));
+    const fillN = t => t.replace(/\{n\}/g, thumbN());
+
+    function pickOther(arr, cur) {
+      if (arr.length < 2) return arr[0];
+      let x;
+      do { x = pickOne(arr); } while (x === cur);
+      return x;
+    }
+
+    function shuffleThumb() {
+      const prev = thumbState || {};
+      const e1 = pickOne(THUMB_EMOJI);
+      let e2 = pickOne(THUMB_EMOJI);
+      while (e2 === e1) e2 = pickOne(THUMB_EMOJI);
+      thumbState = {
+        bg: pickOther([...THUMB_BGS.keys()], prev.bg),
+        bigTpl: pickOther(THUMB_BIG, prev.bigTpl),
+        smallTpl: pickOther(THUMB_SMALL, prev.smallTpl),
+        badgeTpl: pickOther(THUMB_BADGE, prev.badgeTpl),
+        emojis: [e1, e2],
+        layout: Math.random() < 0.5 ? 'right' : 'left',
+        tilt: (Math.random() * 2 - 1) * 5,
+        seed: Math.floor(Math.random() * 1e9)
+      };
+      document.getElementById('thumbBig').value = fillN(thumbState.bigTpl);
+      document.getElementById('thumbSmall').value = fillN(thumbState.smallTpl);
+      document.getElementById('thumbBadge').value = fillN(thumbState.badgeTpl);
+      drawThumb();
+    }
+
+    // 문제 수를 바꾸면, 직접 고치지 않은 문구에 새 숫자를 반영
+    let lastN = 6;
+    function refreshThumbN() {
+      if (!thumbState) return;
+      const old = n => t => t.replace(/\{n\}/g, n);
+      [['thumbBig', 'bigTpl'], ['thumbSmall', 'smallTpl'], ['thumbBadge', 'badgeTpl']].forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el.value === old(lastN)(thumbState[key])) el.value = fillN(thumbState[key]);
+      });
+      lastN = thumbN();
+      drawThumb();
+    }
+
+    function drawThumbBg(ctx, W, H, B, rnd, focusX) {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, B.c1);
+      g.addColorStop(1, B.c2);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      if (B.pat === 'rays' || B.pat === 'burst') {
+        const cx = focusX, cy = H / 2, R = W * 1.2, n = 28;
+        ctx.fillStyle = B.ray;
+        for (let i = 0; i < n; i += 2) {
+          const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R);
+          ctx.lineTo(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R);
+          ctx.closePath();
+          ctx.fill();
+        }
+        if (B.pat === 'burst') {
+          ctx.fillStyle = 'rgba(0,0,0,.08)';
+          for (let y = 10; y < H; y += 26) for (let x = (y / 26 % 2) * 13; x < W; x += 26) { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
+        }
+      } else if (B.pat === 'stripes') {
+        ctx.fillStyle = B.ray;
+        for (let x = -H; x < W + H; x += 90) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 45, 0); ctx.lineTo(x + 45 - H, H); ctx.lineTo(x - H, H); ctx.closePath(); ctx.fill(); }
+      } else if (B.pat === 'dots') {
+        ctx.fillStyle = B.ray;
+        for (let y = 0; y < H + 40; y += 40) for (let x = 0; x < W + 40; x += 40) {
+          const r = 3 + 9 * (x / W);
+          ctx.beginPath(); ctx.arc(x + (y / 40 % 2) * 20, y, r, 0, 7); ctx.fill();
+        }
+      } else if (B.pat === 'sparkle') {
+        ctx.fillStyle = B.ray;
+        for (let i = 0; i < 70; i++) {
+          const x = rnd() * W, y = rnd() * H, r = 2 + rnd() * 7;
+          ctx.beginPath(); ctx.moveTo(x, y - r * 2); ctx.lineTo(x + r * 0.5, y); ctx.lineTo(x, y + r * 2); ctx.lineTo(x - r * 0.5, y); ctx.closePath(); ctx.fill();
+        }
+      } else if (B.pat === 'checker') {
+        ctx.fillStyle = B.ray;
+        for (let y = 0; y < H; y += 80) for (let x = ((y / 80) % 2) * 80; x < W; x += 160) ctx.fillRect(x, y, 80, 80);
+      } else if (B.pat === 'neon') {
+        ctx.strokeStyle = B.ray;
+        ctx.lineWidth = 3;
+        for (let x = 0; x <= W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y <= H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        const rg = ctx.createRadialGradient(focusX, H / 2, 20, focusX, H / 2, 520);
+        rg.addColorStop(0, 'rgba(247,131,172,.45)');
+        rg.addColorStop(1, 'rgba(247,131,172,0)');
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, W, H);
+      } else if (B.pat === 'confetti') {
+        const cols = ['#ff6b6b', '#ffd43b', '#4dabf7', '#ffffff', '#845ef7'];
+        for (let i = 0; i < 90; i++) {
+          ctx.save();
+          ctx.translate(rnd() * W, rnd() * H);
+          ctx.rotate(rnd() * Math.PI);
+          ctx.fillStyle = cols[Math.floor(rnd() * cols.length)];
+          ctx.globalAlpha = 0.75;
+          ctx.fillRect(-9, -4, 18, 8);
+          ctx.restore();
+        }
+      }
+      // 가장자리를 살짝 어둡게
+      const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,.28)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // 글자를 줄 단위로 나눔 (최대 maxLines줄)
+    function wrapText(ctx, text, maxW, maxLines) {
+      const words = text.split(' ');
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const test = cur ? cur + ' ' + w : w;
+        if (measureRich(ctx, test) <= maxW || !cur) cur = test;
+        else { lines.push(cur); cur = w; }
+      }
+      if (cur) lines.push(cur);
+      if (lines.length > maxLines) return null;
+      return lines;
+    }
+
+    function drawThumb() {
+      try {
+        if (format !== 'long' || !thumbState) return;
+        const cv = document.getElementById('thumbCanvas');
+        const ctx = cv.getContext('2d');
+        const W = cv.width, H = cv.height;
+        const B = THUMB_BGS[thumbState.bg] || THUMB_BGS[0];
+        const rnd = mulberry32(thumbState.seed);
+        const right = thumbState.layout === 'right';
+        const FONT = '"Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+
+        // 퀴즈 카드 위치 (텍스트 반대쪽)
+        const cardW = 520, cardH = 400;
+        const cardCX = right ? W - 60 - cardW / 2 : 60 + cardW / 2;
+        const cardCY = H / 2 + 30;
+        drawThumbBg(ctx, W, H, B, rnd, cardCX);
+
+        // 퀴즈 카드: 지금 롱폼 퀴즈 판의 일부
+        const qc = document.getElementById('quizCanvas');
+        const G = getLayout(qc.width, qc.height).grid;
+        ctx.save();
+        ctx.translate(cardCX, cardCY);
+        ctx.rotate(thumbState.tilt * Math.PI / 180);
+        ctx.shadowColor = 'rgba(0,0,0,.35)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 12;
+        fillAndStrokeRoundRect(ctx, -cardW / 2 - 14, -cardH / 2 - 14, cardW + 28, cardH + 28, 28, '#ffffff', null, 0);
+        ctx.shadowColor = 'transparent';
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-cardW / 2, -cardH / 2, cardW, cardH);
+        ctx.clip();
+        const crop = { x: G.x, y: G.y, w: G.w * 0.62, h: G.h * 0.62 * (cardH / cardW) * (G.w / G.h) };
+        crop.h = Math.min(crop.h, G.h);
+        ctx.drawImage(qc, crop.x, crop.y, crop.w, crop.h, -cardW / 2, -cardH / 2, cardW, cardH);
+        ctx.restore();
+        // 돋보기 + 물음표
+        ctx.beginPath();
+        ctx.arc(cardW * 0.12, cardH * 0.05, 74, 0, Math.PI * 2);
+        ctx.lineWidth = 12;
+        ctx.strokeStyle = '#ff2d55';
+        ctx.stroke();
+        ctx.fillStyle = '#ff2d55';
+        ctx.font = `900 92px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText('?', cardW * 0.12, cardH * 0.05 + 4);
+        ctx.fillText('?', cardW * 0.12, cardH * 0.05 + 4);
+        ctx.restore();
+
+        // 큰 이모지 2개
+        if (SPRITE.ready) {
+          const ex1 = right ? cardCX + cardW / 2 - 30 : cardCX - cardW / 2 + 30;
+          ctx.save();
+          ctx.translate(ex1, cardCY - cardH / 2 - 20);
+          ctx.rotate((right ? 12 : -12) * Math.PI / 180);
+          drawEmojiAt(ctx, thumbState.emojis[0], 0, 0, 170);
+          ctx.restore();
+          ctx.save();
+          ctx.translate(right ? cardCX - cardW / 2 + 10 : cardCX + cardW / 2 - 10, cardCY + cardH / 2 + 10);
+          ctx.rotate((right ? -10 : 10) * Math.PI / 180);
+          drawEmojiAt(ctx, thumbState.emojis[1], 0, 0, 130);
+          ctx.restore();
+        }
+
+        // 글자 영역
+        const tx = right ? 50 : W - 50 - 640, tw = 640;
+        const tcx = tx + tw / 2;
+        const big = document.getElementById('thumbBig').value.trim();
+        const small = document.getElementById('thumbSmall').value.trim();
+        const badge = document.getElementById('thumbBadge').value.trim();
+
+        // 큰 문구: 최대 3줄, 가장 크게 들어가는 크기
+        let size = 132, lines = null;
+        while (size >= 56) {
+          ctx.font = `900 ${size}px ${FONT}`;
+          lines = wrapText(ctx, big, tw, 3);
+          if (lines) break;
+          size -= 6;
+        }
+        if (!lines) lines = [big];
+        const lh = size * 1.08;
+        const blockH = lines.length * lh;
+        const smallH = small ? 92 : 0;
+        let y = (H - blockH - smallH) / 2 + lh / 2 + 10;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        lines.forEach((ln, i) => {
+          // 그림자
+          ctx.fillStyle = 'rgba(0,0,0,.35)';
+          ctx.strokeStyle = 'rgba(0,0,0,.35)';
+          ctx.lineWidth = size * 0.2;
+          drawRich(ctx, ln, tcx + 7, y + 9, 'center', true);
+          ctx.lineWidth = size * 0.17;
+          ctx.strokeStyle = B.stroke;
+          ctx.fillStyle = i === lines.length - 1 && lines.length > 1 ? B.accent : B.fill;
+          drawRich(ctx, ln, tcx, y, 'center', true);
+          y += lh;
+        });
+
+        // 작은 문구 리본
+        if (small) {
+          ctx.font = `800 40px ${FONT}`;
+          let sw = measureRich(ctx, small);
+          let fs = 40;
+          while (sw > tw - 40 && fs > 24) { fs -= 2; ctx.font = `800 ${fs}px ${FONT}`; sw = measureRich(ctx, small); }
+          const rw = sw + 60, rh = fs + 34, ry = y - lh / 2 + 22;
+          ctx.save();
+          ctx.translate(tcx, ry + rh / 2);
+          ctx.rotate(-2 * Math.PI / 180);
+          fillAndStrokeRoundRect(ctx, -rw / 2, -rh / 2, rw, rh, 16, B.ribbon, null, 0);
+          ctx.fillStyle = B.ribbonText;
+          ctx.textBaseline = 'middle';
+          drawRich(ctx, small, 0, 2, 'center');
+          ctx.restore();
+        }
+
+        // 모서리 배지
+        if (badge) {
+          ctx.save();
+          ctx.font = `900 38px ${FONT}`;
+          const bw = measureRich(ctx, badge) + 52, bh = 66;
+          const bx = right ? 34 : W - 34 - bw;
+          ctx.translate(bx + bw / 2, 34 + bh / 2);
+          ctx.rotate((right ? -6 : 6) * Math.PI / 180);
+          fillAndStrokeRoundRect(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2, '#ff2d55', '#ffffff', 6);
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = 'middle';
+          drawRich(ctx, badge, 0, 2, 'center');
+          ctx.restore();
+        }
+      } catch (err) {
+        console.error('drawThumb error:', err);
+      }
+    }
+
+    // 썸네일 저장 (JPEG, 유튜브 2MB 제한에 맞춤)
+    async function saveThumb() {
+      try {
+        drawThumb();
+        const cv = document.getElementById('thumbCanvas');
+        const blob = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', 0.92));
+        const file = new File([blob], `thumbnail_${Date.now()}.jpg`, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file] });
+        } else {
+          document.getElementById('exportPreviewImg').src = cv.toDataURL('image/jpeg', 0.92);
+          document.getElementById('imageModal').classList.remove('hidden');
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        const cv = document.getElementById('thumbCanvas');
+        document.getElementById('exportPreviewImg').src = cv.toDataURL('image/jpeg', 0.92);
+        document.getElementById('imageModal').classList.remove('hidden');
+      }
+    }
 
     // ===== 동영상(MP4) 녹화: 숏폼 10초 / 롱폼 30초 =====
     // 진행 바: 시간이 지날수록 왼쪽에서 오른쪽으로 차오름, 동그라미 숫자 = 남은 초
