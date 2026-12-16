@@ -1,5 +1,5 @@
 // 쇼츠 퀴즈 생성기 - 오프라인용 서비스 워커
-const C = 'shorts-quiz-v17';
+const C = 'shorts-quiz-v18';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
   './emoji.webp', './emoji-LICENSE.txt'];
 const CDN = ['https://cdn.tailwindcss.com'];

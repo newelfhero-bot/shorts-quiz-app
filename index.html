@@ -1553,12 +1553,89 @@
       return { kind: 'pcm', timescale: sampleRate, sampleRate, channels: 1, chunkFrames: per, samples, duration: pcm.length };
     }
 
+    // ===== 효과음을 직접 계산해서 만들기 (아이폰 오디오 엔진에 의존하지 않음) =====
+    function synthSounds(total, quizDur, sampleRate) {
+      const N = Math.ceil(total * sampleRate);
+      const out = new Float32Array(N);
+      let seed = 12345;
+      const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+
+      // 대역 필터를 거친 짧은 잡음 = 시계 '째각'
+      function click(buf, start, freq, q, len, vol) {
+        const w0 = 2 * Math.PI * freq / sampleRate, alpha = Math.sin(w0) / (2 * q);
+        const a0 = 1 + alpha, b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - alpha) / a0;
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        const n = Math.floor(len * sampleRate), s0 = Math.floor(start * sampleRate);
+        const k = Math.log(vol / 0.0001) / n;
+        for (let i = 0; i < n && s0 + i < buf.length; i++) {
+          const x = noise();
+          const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1; x1 = x; y2 = y1; y1 = y;
+          const env = i < 48 ? vol * i / 48 : vol * Math.exp(-k * i);
+          buf[s0 + i] += y * env;
+        }
+      }
+      function tone(buf, start, freq, len, vol) {
+        const n = Math.floor(len * sampleRate), s0 = Math.floor(start * sampleRate);
+        const k = Math.log(vol / 0.0001) / n, att = Math.floor(0.01 * sampleRate);
+        for (let i = 0; i < n && s0 + i < buf.length; i++) {
+          const env = i < att ? vol * i / att : vol * Math.exp(-k * (i - att));
+          buf[s0 + i] += Math.sin(2 * Math.PI * freq * i / sampleRate) * env;
+        }
+      }
+      const peak = (buf, from, to) => { let m = 0; for (let i = Math.floor(from * sampleRate); i < Math.min(buf.length, to * sampleRate); i++) m = Math.max(m, Math.abs(buf[i])); return m; };
+
+      // 째각 (1초에 한 번, 모두 같은 소리)
+      const ticks = new Float32Array(N);
+      for (let s = 0; s < Math.round(quizDur); s++) {
+        const at = s + 0.02;
+        seed = 12345; // 매번 똑같은 째각 소리
+        click(ticks, at, 3600, 6, 0.018, 0.6);
+        click(ticks, at + 0.028, 2400, 6, 0.035, 1.0);
+        tone(ticks, at + 0.028, 1100, 0.03, 0.12);
+      }
+      const tp = peak(ticks, 0, Math.min(total, 1.2)) || 1;
+      const TICK_PEAK = 0.19;               // 약 -14dB (확인받은 크기)
+      for (let i = 0; i < N; i++) out[i] += ticks[i] * TICK_PEAK / tp;
+
+      // 정답 공개 띵동 (롱폼)
+      if (quizDur < total) {
+        const ch = new Float32Array(N);
+        [[1046.5, 0], [1568, 0.16]].forEach(([f, d]) => {
+          tone(ch, quizDur + 0.02 + d, f, 0.9, 0.3);
+          tone(ch, quizDur + 0.02 + d, f * 2, 0.9, 0.06);
+        });
+        const cp = peak(ch, quizDur, quizDur + 1.2) || 1;
+        for (let i = 0; i < N; i++) out[i] += ch[i] * 0.38 / cp;
+      }
+      return out;
+    }
+
+    // 스테레오 16비트 무압축 소리 트랙 (MOV)
+    function pcmTrackStereo(pcm, sampleRate) {
+      const per = 4800, samples = [];
+      for (let i = 0; i < pcm.length; i += per) {
+        const n = Math.min(per, pcm.length - i);
+        const d = u8(n * 4);
+        const v = new DataView(d.buffer);
+        for (let k = 0; k < n; k++) {
+          const x = Math.round(Math.max(-1, Math.min(1, pcm[i + k])) * 32767);
+          v.setInt16(k * 4, x, true);
+          v.setInt16(k * 4 + 2, x, true);
+        }
+        samples.push({ data: d, frames: n });
+      }
+      return { kind: 'pcm', timescale: sampleRate, sampleRate, channels: 2, chunkFrames: per, samples, duration: pcm.length };
+    }
+
     async function encodeTicks(total, quizDur) {
       const sampleRate = 48000;
-      const pcm = await renderTicks(total, quizDur, sampleRate);
-      if (!pcm) return null;
-      // 아이폰에서 AAC로 압축하면 소리가 안 나는 문제가 있어 항상 무압축 소리(MOV)로 저장
-      return pcmTrack(pcm, sampleRate);
+      const pcm = synthSounds(total, quizDur, sampleRate);
+      let m = 0;
+      for (let i = 0; i < pcm.length; i++) m = Math.max(m, Math.abs(pcm[i]));
+      const track = pcmTrackStereo(pcm, sampleRate);
+      track.peak = m;
+      return track;
     }
 
     async function pickVideoConfig(w, h) {
@@ -1619,7 +1696,7 @@
       }
       onProgress(1);
       const out = muxMP4(tracks);
-      out.hasSound = tracks.length > 1;
+      out.hasSound = tracks.length > 1 && (tracks[1].peak === undefined || tracks[1].peak > 0.01);
       return out;
     }
 
