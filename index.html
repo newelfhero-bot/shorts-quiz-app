@@ -243,7 +243,7 @@
   <div id="recOverlay" class="hidden fixed inset-0 z-40 bg-black/30 flex items-end justify-center p-4" style="padding-bottom:max(1rem,env(safe-area-inset-bottom))">
     <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl">
       <div class="flex items-center justify-between gap-3">
-        <span class="text-sm font-black text-white">🔴 동영상 만드는 중… <span id="recTime">0 / 10초</span></span>
+        <span class="text-sm font-black text-white">🎬 동영상 만드는 중… <span id="recTime">0%</span></span>
         <button type="button" onclick="cancelRecording()" class="px-3 py-2 rounded-lg bg-slate-800 text-xs font-bold text-white">취소</button>
       </div>
       <div class="mt-3 h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="recBar" class="h-full bg-rose-500" style="width:0%"></div></div>
@@ -1307,7 +1307,247 @@
       document.getElementById('recOverlay').classList.toggle('hidden', !on);
     }
 
+    // ===== 정확한 길이의 MP4 만들기 (WebCodecs 영상 인코더 + 직접 만든 MP4 포장기) =====
+    // 1초에 30장을 정해진 시간표대로 넣기 때문에 길이가 항상 정확함 (숏폼 10.00초 / 롱폼 30.00초)
+
+    // --- MP4 상자(box) 만들기 도구 ---
+    const u8 = n => new Uint8Array(n);
+    const be32 = v => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    const be16 = v => [(v >>> 8) & 255, v & 255];
+    const ascii = s => Array.from(s, c => c.charCodeAt(0));
+    function cat(parts) {
+      let n = 0;
+      for (const p of parts) n += p.length;
+      const out = u8(n);
+      let o = 0;
+      for (const p of parts) { out.set(p, o); o += p.length; }
+      return out;
+    }
+    const bytes = a => (a instanceof Uint8Array ? a : Uint8Array.from(a));
+    function box(type, ...parts) {
+      const body = cat(parts.map(bytes));
+      return cat([bytes(be32(8 + body.length)), bytes(ascii(type)), body]);
+    }
+    const fullbox = (type, ver, flags, ...parts) => box(type, [ver, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255], ...parts);
+    const MATRIX = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0];
+
+    function sttsEntries(deltas) {
+      const runs = [];
+      for (const d of deltas) {
+        const last = runs[runs.length - 1];
+        if (last && last[1] === d) last[0]++; else runs.push([1, d]);
+      }
+      return fullbox('stts', 0, 0, be32(runs.length), ...runs.map(([c, d]) => [...be32(c), ...be32(d)]));
+    }
+
+    function trakBox(t, id, movieTimescale) {
+      const isVideo = t.kind === 'video';
+      const durMovie = Math.round(t.duration / t.timescale * movieTimescale);
+      const tkhd = fullbox('tkhd', 0, 3, be32(0), be32(0), be32(id), be32(0), be32(durMovie), u8(8), be16(0), be16(isVideo ? 0 : 1),
+        be16(isVideo ? 0 : 0x0100), be16(0), MATRIX, be32(isVideo ? t.width << 16 : 0), be32(isVideo ? t.height << 16 : 0));
+      const mdhd = fullbox('mdhd', 0, 0, be32(0), be32(0), be32(t.timescale), be32(t.duration), be16(0x55c4), be16(0));
+      const hdlr = fullbox('hdlr', 0, 0, be32(0), ascii(isVideo ? 'vide' : 'soun'), u8(12), ascii(isVideo ? 'VideoHandler' : 'SoundHandler'), [0]);
+      const mhd = isVideo ? fullbox('vmhd', 0, 1, u8(8)) : fullbox('smhd', 0, 0, u8(4));
+      const dinf = box('dinf', fullbox('dref', 0, 0, be32(1), fullbox('url ', 0, 1)));
+
+      let entry;
+      if (isVideo) {
+        const name = u8(32);
+        entry = box('avc1', u8(6), be16(1), u8(16), be16(t.width), be16(t.height), be32(0x00480000), be32(0x00480000), be32(0), be16(1),
+          name, be16(0x0018), be16(0xffff), box('avcC', t.config));
+      } else {
+        const asc = t.config;
+        const dsi = [0x05, asc.length, ...asc];
+        const dcd = [0x04, 13 + dsi.length, 0x40, 0x15, 0, 0, 0, ...be32(128000), ...be32(96000), ...dsi];
+        const esd = [0x03, 3 + dcd.length + 3, 0, 0, 0, ...dcd, 0x06, 1, 2];
+        entry = box('mp4a', u8(6), be16(1), u8(8), be16(t.channels), be16(16), be16(0), be16(0), be32(t.sampleRate << 16),
+          fullbox('esds', 0, 0, esd));
+      }
+      const stsd = fullbox('stsd', 0, 0, be32(1), entry);
+      const stts = sttsEntries(t.samples.map(s => s.dur));
+      const parts = [stsd, stts];
+      if (isVideo && t.ctts) {
+        parts.push(fullbox('ctts', 1, 0, be32(t.samples.length), ...t.samples.map(s => [...be32(1), ...be32(s.cto | 0)])));
+      }
+      if (isVideo) {
+        const sync = t.samples.map((s, i) => (s.key ? i + 1 : 0)).filter(Boolean);
+        parts.push(fullbox('stss', 0, 0, be32(sync.length), ...sync.map(be32)));
+      }
+      parts.push(fullbox('stsc', 0, 0, be32(1), be32(1), be32(1), be32(1)));
+      parts.push(fullbox('stsz', 0, 0, be32(0), be32(t.samples.length), ...t.samples.map(s => be32(s.data.length))));
+      parts.push(fullbox('stco', 0, 0, be32(t.samples.length), ...t.samples.map(s => be32(s.offset))));
+      const stbl = box('stbl', ...parts);
+      return box('trak', tkhd, box('mdia', mdhd, hdlr, box('minf', mhd, dinf, stbl)));
+    }
+
+    function muxMP4(tracks) {
+      const ftyp = box('ftyp', ascii('isom'), be32(512), ascii('isom'), ascii('iso2'), ascii('avc1'), ascii('mp41'));
+      let offset = ftyp.length + 8;
+      const payload = [];
+      for (const t of tracks) for (const s of t.samples) { s.offset = offset; offset += s.data.length; payload.push(s.data); }
+      const mdatBody = cat(payload);
+      const mdat = cat([bytes(be32(8 + mdatBody.length)), bytes(ascii('mdat')), mdatBody]);
+      const MT = 1000;
+      const movieDur = Math.max(...tracks.map(t => Math.round(t.duration / t.timescale * MT)));
+      const mvhd = fullbox('mvhd', 0, 0, be32(0), be32(0), be32(MT), be32(movieDur), be32(0x00010000), be16(0x0100), u8(10), MATRIX, u8(24), be32(tracks.length + 1));
+      const moov = box('moov', mvhd, ...tracks.map((t, i) => trakBox(t, i + 1, MT)));
+      return new Blob([ftyp, mdat, moov], { type: 'video/mp4' });
+    }
+
+    // --- 째깍 소리를 미리 만들어 AAC로 압축 ---
+    async function encodeTicks(total, quizDur) {
+      if (!window.AudioEncoder || !window.AudioData || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return null;
+      const sampleRate = 48000;
+      const cfg = { codec: 'mp4a.40.2', sampleRate, numberOfChannels: 1, bitrate: 96000 };
+      try { const sup = await AudioEncoder.isConfigSupported(cfg); if (!sup.supported) return null; } catch (e) { return null; }
+
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const octx = new OAC(1, Math.ceil(sampleRate * total), sampleRate);
+      for (let s = 0; s < Math.round(quizDur); s++) {
+        const at = s + 0.02;
+        const o = octx.createOscillator(), g = octx.createGain();
+        o.type = 'triangle';
+        o.frequency.value = 1000;
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(0.08, at + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+        o.connect(g).connect(octx.destination);
+        o.start(at);
+        o.stop(at + 0.07);
+      }
+      const buf = await octx.startRendering();
+      const pcm = buf.getChannelData(0);
+
+      const samples = [];
+      let config = null;
+      const enc = new AudioEncoder({
+        output: (chunk, meta) => {
+          if (meta && meta.decoderConfig && meta.decoderConfig.description && !config) config = new Uint8Array(meta.decoderConfig.description);
+          const d = u8(chunk.byteLength);
+          chunk.copyTo(d);
+          samples.push({ data: d, dur: 1024, ts: chunk.timestamp });
+        },
+        error: e => console.error(e)
+      });
+      enc.configure(cfg);
+      const step = 4800;
+      for (let i = 0; i < pcm.length; i += step) {
+        const n = Math.min(step, pcm.length - i);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate, numberOfFrames: n, numberOfChannels: 1,
+          timestamp: Math.round(i / sampleRate * 1e6), data: pcm.slice(i, i + n) });
+        enc.encode(ad);
+        ad.close();
+      }
+      await enc.flush();
+      enc.close();
+      if (!samples.length) return null;
+      // AAC-LC, 48kHz, 모노 기본 설정값
+      if (!config) config = Uint8Array.from([0x11, 0x88]);
+      return { kind: 'audio', timescale: sampleRate, sampleRate, channels: 1, config, samples, duration: samples.length * 1024 };
+    }
+
+    async function pickVideoConfig(w, h) {
+      for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640033']) {
+        const cfg = { codec, width: w, height: h, bitrate: w > h ? 10000000 : 8000000, framerate: 30, latencyMode: 'realtime', avc: { format: 'avc' } };
+        try { const sup = await VideoEncoder.isConfigSupported(cfg); if (sup.supported) return cfg; } catch (e) {}
+      }
+      return null;
+    }
+
+    async function encodeVideoExact(total, quizDur, drawFrame, onProgress) {
+      const canvas = document.getElementById('quizCanvas');
+      const W = canvas.width, H = canvas.height;
+      const cfg = await pickVideoConfig(W, H);
+      if (!cfg) throw new Error('H.264 인코더 없음');
+
+      const FPS = 30, TS = 90000, DELTA = TS / FPS;
+      const frames = Math.round(total * FPS);
+      const samples = [];
+      let avcC = null, encErr = null;
+      const enc = new VideoEncoder({
+        output: (chunk, meta) => {
+          if (meta && meta.decoderConfig && meta.decoderConfig.description && !avcC) avcC = new Uint8Array(meta.decoderConfig.description);
+          const d = u8(chunk.byteLength);
+          chunk.copyTo(d);
+          samples.push({ data: d, key: chunk.type === 'key', pts: Math.round(chunk.timestamp / 1e6 * TS) });
+        },
+        error: e => { encErr = e; }
+      });
+      enc.configure(cfg);
+
+      for (let i = 0; i < frames; i++) {
+        if (cancelRec) { try { enc.close(); } catch (e) {} return null; }
+        if (encErr) throw encErr;
+        drawFrame(i / FPS);
+        const vf = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+        enc.encode(vf, { keyFrame: i % (FPS * 2) === 0 });
+        vf.close();
+        while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 4));
+        if (i % 10 === 0) { onProgress(i / frames); await new Promise(r => setTimeout(r, 0)); }
+      }
+      await enc.flush();
+      enc.close();
+      if (encErr) throw encErr;
+      if (!avcC || samples.length !== frames) throw new Error('영상 인코딩 결과가 올바르지 않음');
+
+      // 디코딩 순서 = 출력 순서. 재생 시각이 다르면(B프레임) ctts로 보정
+      let needCtts = false;
+      samples.forEach((s, i) => { s.dur = DELTA; s.cto = s.pts - i * DELTA; if (s.cto !== 0) needCtts = true; });
+      const video = { kind: 'video', timescale: TS, width: W, height: H, config: avcC, samples, duration: frames * DELTA, ctts: needCtts };
+
+      const tracks = [video];
+      if (document.getElementById('soundOn').checked) {
+        try {
+          const audio = await encodeTicks(total, quizDur);
+          if (audio) tracks.push(audio); else showToast('이 기기는 효과음 넣기를 지원하지 않아 소리 없이 저장해요');
+        } catch (e) { showToast('효과음 없이 저장해요'); }
+      }
+      onProgress(1);
+      return muxMP4(tracks);
+    }
+
+
+    // 저장 버튼: 정확한 방식(WebCodecs)을 먼저 쓰고, 안 되면 실시간 녹화
     async function recordVideo() {
+      if (recording) return;
+      if (!(window.VideoEncoder && window.VideoFrame)) return recordVideoRealtime();
+      const canvas = document.getElementById('quizCanvas');
+      const total = format === 'long' ? 30 : 10;
+      const quizDur = format === 'long' ? 25 : 10;
+      const layerQ = snapshotLayer({ t: 0, quizDur, reveal: false, noBar: true });
+      const layerA = quizDur < total ? snapshotLayer({ t: quizDur, quizDur, reveal: true }) : null;
+      const theme = THEMES[document.getElementById('theme').value] || THEMES.cream;
+      const barRect = getLayout(canvas.width, canvas.height).bar;
+      const ctx2d = canvas.getContext('2d');
+      const drawFrame = t => {
+        const reveal = !!layerA && t >= quizDur;
+        ctx2d.drawImage(reveal ? layerA : layerQ, 0, 0);
+        if (!reveal) drawVideoBar(ctx2d, theme, barRect, { t, quizDur });
+      };
+
+      recording = true;
+      cancelRec = false;
+      setRecUI(true);
+      let blob = null, failed = false;
+      try {
+        blob = await encodeVideoExact(total, quizDur, drawFrame, p => {
+          document.getElementById('recTime').textContent = `${Math.round(p * 100)}%`;
+          document.getElementById('recBar').style.width = `${Math.round(p * 100)}%`;
+        });
+      } catch (err) {
+        console.error(err);
+        failed = true;
+      }
+      videoFx = null;
+      recording = false;
+      setRecUI(false);
+      drawQuiz();
+      if (cancelRec) { cancelRec = false; showToast('동영상 만들기를 취소했어요'); return; }
+      if (failed || !blob) { showToast('빠른 방식이 안 돼서 실시간 녹화로 만들어요'); return recordVideoRealtime(); }
+      openVideoModal(blob, 'mp4');
+    }
+
+    async function recordVideoRealtime() {
       if (recording) return;
       const canvas = document.getElementById('quizCanvas');
       if (!canvas.captureStream || !window.MediaRecorder) {
