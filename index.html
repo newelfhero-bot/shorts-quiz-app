@@ -1340,19 +1340,58 @@
     }
 
     // ===== 퀴즈 카드 위 '?' 표시 10종 =====
-    const THUMB_MARKERS = ['빨간 원', '노란 배지', '점선 원', '손그림 원', '돋보기', '과녁', '말풍선', '화살표', '물음표 3개', '반짝 빛'];
-    function drawMarker(ctx, type, x, y, r, rnd, FONT) {
+    const THUMB_QSTYLES = ['굵은 고딕', '기울어진 명조', '입체', '테두리만', '손글씨', '네온', '?!', '이모지'];
+    const THUMB_MARKERS = ['빨간 원', '반투명 노란 배지', '점선 원', '손그림 원', '돋보기', '과녁', '말풍선', '화살표', '물음표 3개', '반짝 빛'];
+    function drawMarker(ctx, type, x, y, r, rnd, FONT, qstyle = 0, qrot = 0) {
       const RED = '#ff2d55';
-      const qmark = (cx, cy, size, fill, stroke) => {
-        ctx.font = `900 ${size}px ${FONT}`;
+      // ? 글자 스타일 8종 (qstyle)
+      const qmark = (cx, cy, size, fill, stroke, styleOverride) => {
+        const st = styleOverride ?? qstyle;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(qrot * Math.PI / 180);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
-        ctx.lineWidth = size * 0.12;
-        ctx.strokeStyle = stroke;
-        ctx.strokeText('?', cx, cy + size * 0.04);
-        ctx.fillStyle = fill;
-        ctx.fillText('?', cx, cy + size * 0.04);
+        const yOff = size * 0.04;
+        if (st === 0) {                        // 굵은 고딕
+          ctx.font = `900 ${size}px ${FONT}`;
+          ctx.lineWidth = size * 0.12; ctx.strokeStyle = stroke; ctx.strokeText('?', 0, yOff);
+          ctx.fillStyle = fill; ctx.fillText('?', 0, yOff);
+        } else if (st === 1) {                 // 기울어진 명조
+          ctx.font = `italic 700 ${size * 1.1}px Georgia, "Times New Roman", serif`;
+          ctx.lineWidth = size * 0.1; ctx.strokeStyle = '#ffd43b'; ctx.strokeText('?', 0, yOff);
+          ctx.fillStyle = '#1a1a1a'; ctx.fillText('?', 0, yOff);
+        } else if (st === 2) {                 // 입체 (그림자 층 + 그라데이션)
+          ctx.font = `900 ${size}px ${FONT}`;
+          ctx.fillStyle = '#7a1f00';
+          for (let k = 6; k > 0; k--) ctx.fillText('?', k * size * 0.012, yOff + k * size * 0.012);
+          const g = ctx.createLinearGradient(0, -size / 2, 0, size / 2);
+          g.addColorStop(0, '#ffd43b'); g.addColorStop(1, '#ff6b00');
+          ctx.lineWidth = size * 0.06; ctx.strokeStyle = '#1a1a1a'; ctx.strokeText('?', 0, yOff);
+          ctx.fillStyle = g; ctx.fillText('?', 0, yOff);
+        } else if (st === 3) {                 // 테두리만 (속이 빈 글자)
+          ctx.font = `900 ${size * 1.05}px ${FONT}`;
+          ctx.lineWidth = size * 0.16; ctx.strokeStyle = '#ffffff'; ctx.strokeText('?', 0, yOff);
+          ctx.lineWidth = size * 0.07; ctx.strokeStyle = fill; ctx.strokeText('?', 0, yOff);
+        } else if (st === 4) {                 // 손글씨
+          ctx.font = `700 ${size * 1.1}px "Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive`;
+          ctx.lineWidth = size * 0.1; ctx.strokeStyle = '#ffffff'; ctx.strokeText('?', 0, yOff);
+          ctx.fillStyle = fill; ctx.fillText('?', 0, yOff);
+        } else if (st === 5) {                 // 네온
+          ctx.font = `900 ${size}px ${FONT}`;
+          ctx.shadowColor = '#3bc9db'; ctx.shadowBlur = size * 0.35;
+          ctx.lineWidth = size * 0.08; ctx.strokeStyle = '#3bc9db'; ctx.strokeText('?', 0, yOff);
+          ctx.fillStyle = '#e3fafc'; ctx.fillText('?', 0, yOff);
+        } else if (st === 6) {                 // ?!
+          ctx.font = `900 ${size * 0.85}px ${FONT}`;
+          ctx.lineWidth = size * 0.1; ctx.strokeStyle = stroke; ctx.strokeText('?!', 0, yOff);
+          ctx.fillStyle = fill; ctx.fillText('?!', 0, yOff);
+        } else {                               // 이모지 ❓
+          if (SPRITE.ready && emojiIndex('❓') >= 0) drawEmojiAt(ctx, '❓', 0, 0, size * 0.95);
+          else { ctx.font = `900 ${size}px ${FONT}`; ctx.fillStyle = '#ff2d55'; ctx.fillText('?', 0, yOff); }
+        }
+        ctx.restore();
       };
       ctx.save();
       if (type === 0) {                       // 빨간 원
@@ -1362,9 +1401,9 @@
       } else if (type === 1) {                // 노란 배지
         ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
         ctx.beginPath(); ctx.arc(x, y, r * 0.85, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffd43b'; ctx.fill();
+        ctx.fillStyle = 'rgba(255,212,59,.5)'; ctx.fill();
         ctx.shadowColor = 'transparent';
-        ctx.lineWidth = 8; ctx.strokeStyle = '#1a1a1a'; ctx.stroke();
+        ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(26,26,26,.75)'; ctx.stroke();
         qmark(x, y, r * 1.15, '#1a1a1a', '#ffd43b');
       } else if (type === 2) {                // 점선 원
         ctx.setLineDash([22, 14]);
@@ -1435,7 +1474,7 @@
           ctx.save();
           ctx.translate(x + dx * r, y + dy * r);
           ctx.rotate(rot * Math.PI / 180);
-          qmark(0, 0, r * sc, ['#ff2d55', '#ffd43b', '#4dabf7'][Math.round(dx + 1)], '#1a1a1a');
+          qmark(0, 0, r * sc, ['#ff2d55', '#ffd43b', '#4dabf7'][Math.round(dx + 1)], '#1a1a1a', (qstyle + Math.round(dx + 1) * 3) % 8);
           ctx.restore();
         });
       } else {                                // 반짝 빛
@@ -1461,6 +1500,8 @@
       let m = rnd(THUMB_MARKERS.length);
       while (m === thumbState.marker) m = rnd(THUMB_MARKERS.length);
       thumbState.marker = m;
+      thumbState.qstyle = pickOther([...THUMB_QSTYLES.keys()], thumbState.qstyle);
+      thumbState.qrot = Math.round((Math.random() * 2 - 1) * 15);
       thumbState.mx = Math.random() * 0.36 - 0.18;
       thumbState.my = Math.random() * 0.24 - 0.12;
       thumbState.mseed = Math.floor(Math.random() * 1e9);
@@ -1493,6 +1534,8 @@
         tilt: (Math.random() * 2 - 1) * 5,
         seed: Math.floor(Math.random() * 1e9),
         marker: pickOther([...THUMB_MARKERS.keys()], prev.marker),
+        qstyle: pickOther([...THUMB_QSTYLES.keys()], prev.qstyle),
+        qrot: Math.round((Math.random() * 2 - 1) * 15),
         mx: Math.random() * 0.36 - 0.18,      // 카드 안 표시 위치 (중앙 기준 비율)
         my: Math.random() * 0.24 - 0.12,
         mseed: Math.floor(Math.random() * 1e9)
@@ -1673,7 +1716,7 @@
     function drawThumb() {
       try {
         if (format !== 'long' || !thumbState) return;
-        document.getElementById('markerName').textContent = `(${THUMB_MARKERS[thumbState.marker || 0]})`;
+        document.getElementById('markerName').textContent = `(${THUMB_MARKERS[thumbState.marker || 0]} · ${THUMB_QSTYLES[thumbState.qstyle || 0]})`;
         const cv = document.getElementById('thumbCanvas');
         const ctx = cv.getContext('2d');
         const W = cv.width, H = cv.height;
@@ -1709,7 +1752,7 @@
         ctx.restore();
         // '?' 표시 (10종 중 하나, 위치도 매번 다름)
         drawMarker(ctx, thumbState.marker || 0, cardW * (thumbState.mx ?? 0), cardH * (thumbState.my ?? 0), 88,
-          mulberry32(thumbState.mseed || 1), FONT);
+          mulberry32(thumbState.mseed || 1), FONT, thumbState.qstyle || 0, thumbState.qrot || 0);
         ctx.restore();
 
         // 큰 이모지 2개
