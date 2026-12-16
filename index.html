@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>유튜브 쇼츠 퀴즈 생성기 (1080×1920)</title>
+  <!-- 홈 화면 앱(PWA) 설정 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="쇼츠퀴즈" />
+  <meta name="theme-color" content="#020617" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      padding-top: max(1rem, env(safe-area-inset-top)) !important;
+      padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+      padding-left: max(0.75rem, env(safe-area-inset-left)) !important;
+      padding-right: max(0.75rem, env(safe-area-inset-right)) !important;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .canvas-box {
+      aspect-ratio: 9 / 16;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen py-4 px-3 sm:py-8 sm:px-6">
+
+  <div class="max-w-5xl mx-auto">
+    <!-- 헤더 -->
+    <header class="mb-5 pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 text-xs font-bold mb-1">
+          <span>🎬 1080 × 1920 FULL HD</span>
+          <span>•</span>
+          <span>iOS Safari 완벽 호환</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black text-white">유튜브 쇼츠 퀴즈 이미지 생성기</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-400">
+        아이폰에서는 <span class="text-amber-300 font-bold">[🖼️ 사진첩 저장용 이미지 띄우기]</span> 후 꾹 눌러 저장하세요.
+      </p>
+    </header>
+
+    <!-- 메인 2단 그리드 -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 좌측 컨트롤 패널 -->
+      <section class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4">
+
+        <!-- 1. 퀴즈 유형 & 배경 테마 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="mode" class="block text-xs font-bold text-slate-400 mb-1.5">1. 퀴즈 유형</label>
+            <select id="mode" onchange="handleModeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-sm font-bold text-white focus:outline-none focus:border-amber-400">
+              <option value="char">🔤 숫자 / 문자 / 기호 찾기</option>
+              <option value="mirror">🪞 좌우 반전(거울) 찾기</option>
+              <option value="angle">🧭 미세 각도 / 방향 찾기</option>
+            </select>
+          </div>
+          <div>
+            <label for="theme" class="block text-xs font-bold text-slate-400 mb-1.5">🎨 배경 테마 (6종)</label>
+            <select id="theme" onchange="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-sm font-bold text-white focus:outline-none focus:border-amber-400">
+              <option value="cream">1) 따뜻한 크림 (Warm Cream)</option>
+              <option value="dark">2) 다크 네온 (Dark Neon)</option>
+              <option value="mint">3) 파스텔 민트 (Pastel Mint)</option>
+              <option value="lavender">4) 파스텔 라벤더 (Pastel Lavender)</option>
+              <option value="sky">5) 스카이 블루 (Sky Blue)</option>
+              <option value="white">6) 모던 화이트 (Modern White)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 2. 추천 프리셋 -->
+        <div>
+          <label for="preset" class="block text-xs font-bold text-slate-400 mb-1.5">2. 추천 프리셋 선택</label>
+          <select id="preset" onchange="handlePresetChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-sm font-bold text-white focus:outline-none focus:border-amber-400">
+            <optgroup label="숫자 / 문자 / 기호">
+              <option value="char|96|69">숫자: 96 속 69</option>
+              <option value="char|57|75">숫자: 57 속 75</option>
+              <option value="char|82|28">숫자: 82 속 28</option>
+              <option value="char|38|83">숫자: 38 속 83</option>
+              <option value="char|O|Q">알파벳: O 속 Q</option>
+              <option value="char|8|B">숫자/문자: 8 속 B</option>
+              <option value="char|$|S">기호: $ 속 S</option>
+              <option value="char|M|W">알파벳: M 속 W</option>
+              <option value="char|일|알">한글: 일 속 알</option>
+            </optgroup>
+            <optgroup label="좌우 반전 (거울)">
+              <option value="mirror|🐧|🐧">반전: 펭귄 (🐧)</option>
+              <option value="mirror|🦆|🦆">반전: 오리 (🦆)</option>
+              <option value="mirror|🚗|🚗">반전: 자동차 (🚗)</option>
+              <option value="mirror|🦖|🦖">반전: 공룡 (🦖)</option>
+              <option value="mirror|🎸|🎸">반전: 기타 (🎸)</option>
+            </optgroup>
+            <optgroup label="미세 각도 / 방향">
+              <option value="angle|➤|➤">각도: 화살표 (➤)</option>
+              <option value="angle|✈️|✈️">각도: 비행기 (✈️)</option>
+              <option value="angle|🧭|🧭">각도: 나침반 (🧭)</option>
+              <option value="angle|🔑|🔑">각도: 열쇠 (🔑)</option>
+              <option value="angle|✏️|✏️">각도: 연필 (✏️)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- 3. 배경 / 정답 커스텀 입력 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="baseChar" id="baseCharLabel" class="block text-xs font-bold text-slate-400 mb-1.5">배경 문자 (다수)</label>
+            <input type="text" id="baseChar" value="96" maxlength="4" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div id="targetCharBox">
+            <label for="targetChar" class="block text-xs font-bold text-slate-400 mb-1.5">정답 문자 (1개)</label>
+            <input type="text" id="targetChar" value="69" maxlength="4" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-amber-300 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div id="angleDiffBox" class="hidden">
+            <label for="angleDiff" class="block text-xs font-bold text-slate-400 mb-1.5">기울기 차이 (도°)</label>
+            <input type="number" id="angleDiff" value="15" min="5" max="90" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-sky-300 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- 4. 행 / 열 설정 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rows" class="block text-xs font-bold text-slate-400 mb-1.5">세로 줄 수 (행: 6~20)</label>
+            <input type="number" id="rows" value="14" min="6" max="20" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label for="cols" class="block text-xs font-bold text-slate-400 mb-1.5">가로 칸 수 (열: 5~16)</label>
+            <input type="number" id="cols" value="11" min="5" max="16" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- 5. 상단 뱃지 / 하단 문구 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="badgeText" class="block text-xs font-bold text-slate-400 mb-1.5">상단 뱃지 문구</label>
+            <input type="text" id="badgeText" value="10-SECOND CHALLENGE!" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label for="subText" class="block text-xs font-bold text-slate-400 mb-1.5">하단 안내 문구</label>
+            <input type="text" id="subText" value="Can you find it? 👀" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- 정답 좌표 안내 박스 -->
+        <div id="answerInfo" class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm flex items-center justify-between">
+          <span class="text-slate-400">정답 위치 계산 중...</span>
+        </div>
+
+        <!-- 액션 버튼들 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="randomizeAll()" class="w-full py-3.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-black text-sm shadow-lg shadow-sky-500/20 transition">
+            🎲 완전 랜덤 문제 생성
+          </button>
+          <button type="button" onclick="randomizePosition()" class="w-full py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-bold text-sm border border-slate-700 transition">
+            🔄 정답 위치만 변경
+          </button>
+        </div>
+
+        <button type="button" id="toggleAnsBtn" onclick="toggleAnswer()" class="w-full py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-extrabold text-sm border border-slate-700 transition">
+          ⭕ 정답 위치 표시: OFF
+        </button>
+
+        <!-- 저장 버튼 -->
+        <div class="pt-2 border-t border-slate-800 space-y-2.5">
+          <button type="button" id="shareBtn" onclick="shareToPhotos()" class="hidden w-full py-4 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-sm shadow-lg shadow-rose-500/20 transition">
+            📲 사진첩에 바로 저장 (공유 → 이미지 저장)
+          </button>
+          <button type="button" onclick="openMobileImageModal()" class="w-full py-4 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-black text-sm shadow-lg shadow-amber-400/20 transition">
+            🖼️ 사진첩 저장용 이미지 띄우기 (아이폰 추천)
+          </button>
+          <button type="button" onclick="downloadPNG()" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm transition">
+            💾 PNG 파일 다운로드 (1080×1920)
+          </button>
+        </div>
+      </section>
+
+      <!-- 우측 실시간 캔버스 미리보기 -->
+      <section class="lg:col-span-6 flex flex-col items-center">
+        <div class="w-full max-w-[340px] sm:max-w-[380px] canvas-box rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-[#fcf9f0]">
+          <canvas id="quizCanvas" width="1080" height="1920" class="w-full h-full block"></canvas>
+        </div>
+        <p class="mt-2.5 text-xs text-slate-400 text-center">
+          실시간 미리보기 (저장 시 <strong class="text-slate-200">1080 × 1920px</strong> 원본 화질로 저장됩니다)
+        </p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 아이폰 Safari 사진첩 저장용 전체화면 모달 -->
+  <div id="imageModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md flex flex-col items-center gap-3">
+      <div class="w-full flex items-center justify-between bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5">
+        <span class="text-xs sm:text-sm font-bold text-amber-300">👇 아래 이미지를 꾹 눌러 [사진에 저장]</span>
+        <button type="button" onclick="closeMobileImageModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">
+          닫기 ✕
+        </button>
+      </div>
+      <div class="max-h-[75vh] aspect-[9/16] rounded-2xl overflow-hidden border-2 border-slate-700 shadow-2xl bg-[#fcf9f0]">
+        <img id="exportPreviewImg" alt="쇼츠 퀴즈 저장용 이미지" class="w-full h-full object-contain block" />
+      </div>
+      <p class="text-xs text-slate-300 text-center">
+        아이폰 사파리에서는 이미지를 길게 터치하면 사진첩에 바로 저장됩니다.
+      </p>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white border border-slate-700 px-4 py-2.5 rounded-full text-xs font-bold shadow-xl"></div>
+
+  <script>
+    // 1. 6가지 배경 테마 데이터
+    const THEMES = {
+      cream: {
+        bg: '#fcf9f0',
+        frame: '#e8dfc8',
+        card: '#ffffff',
+        cardBorder: '#e2d8c0',
+        text: '#141517',
+        subText: '#4b5563',
+        badgeBg: '#ffe066',
+        badgeBorder: '#f59f00',
+        badgeText: '#18191a',
+        subStroke: '#1864ab',
+        subFill: '#74c0fc',
+        pillBg: '#212529',
+        pillText: '#ffffff',
+        angleFill: '#1c7ed6',
+        ring: '#fa5252'
+      },
+      dark: {
+        bg: '#0f172a',
+        frame: '#1e293b',
+        card: '#1e293b',
+        cardBorder: '#334155',
+        text: '#f8fafc',
+        subText: '#94a3b8',
+        badgeBg: '#facc15',
+        badgeBorder: '#eab308',
+        badgeText: '#0f172a',
+        subStroke: '#0284c7',
+        subFill: '#38bdf8',
+        pillBg: '#f43f5e',
+        pillText: '#ffffff',
+        angleFill: '#38bdf8',
+        ring: '#f43f5e'
+      },
+      mint: {
+        bg: '#ecfdf5',
+        frame: '#a7f3d0',
+        card: '#ffffff',
+        cardBorder: '#6ee7b7',
+        text: '#064e3b',
+        subText: '#047857',
+        badgeBg: '#fde047',
+        badgeBorder: '#ca8a04',
+        badgeText: '#1e293b',
+        subStroke: '#047857',
+        subFill: '#6ee7b7',
+        pillBg: '#065f46',
+        pillText: '#ffffff',
+        angleFill: '#059669',
+        ring: '#ef4444'
+      },
+      lavender: {
+        bg: '#f5f3ff',
+        frame: '#ddd6fe',
+        card: '#ffffff',
+        cardBorder: '#c4b5fd',
+        text: '#2e1065',
+        subText: '#5b21b6',
+        badgeBg: '#fed7aa',
+        badgeBorder: '#ea580c',
+        badgeText: '#1e1b4b',
+        subStroke: '#5b21b6',
+        subFill: '#c4b5fd',
+        pillBg: '#4c1d95',
+        pillText: '#ffffff',
+        angleFill: '#7c3aed',
+        ring: '#f43f5e'
+      },
+      sky: {
+        bg: '#f0f9ff',
+        frame: '#bae6fd',
+        card: '#ffffff',
+        cardBorder: '#7dd3fc',
+        text: '#0c4a6e',
+        subText: '#0369a1',
+        badgeBg: '#fde68a',
+        badgeBorder: '#d97706',
+        badgeText: '#0f172a',
+        subStroke: '#0369a1',
+        subFill: '#7dd3fc',
+        pillBg: '#075985',
+        pillText: '#ffffff',
+        angleFill: '#0284c7',
+        ring: '#ef4444'
+      },
+      white: {
+        bg: '#f1f5f9',
+        frame: '#cbd5e1',
+        card: '#ffffff',
+        cardBorder: '#cbd5e1',
+        text: '#0f172a',
+        subText: '#475569',
+        badgeBg: '#fee2e2',
+        badgeBorder: '#ef4444',
+        badgeText: '#7f1d1d',
+        subStroke: '#1e293b',
+        subFill: '#94a3b8',
+        pillBg: '#0f172a',
+        pillText: '#ffffff',
+        angleFill: '#dc2626',
+        ring: '#ef4444'
+      }
+    };
+
+    // 2. 완전 랜덤 생성용 데이터 풀
+    const RANDOM_POOL = [
+      { mode: 'char', base: '96', target: '69' },
+      { mode: 'char', base: '57', target: '75' },
+      { mode: 'char', base: '82', target: '28' },
+      { mode: 'char', base: '38', target: '83' },
+      { mode: 'char', base: 'O', target: 'Q' },
+      { mode: 'char', base: '8', target: 'B' },
+      { mode: 'char', base: '$', target: 'S' },
+      { mode: 'char', base: 'M', target: 'W' },
+      { mode: 'char', base: '일', target: '알' },
+      { mode: 'mirror', base: '🐧', target: '🐧' },
+      { mode: 'mirror', base: '🦆', target: '🦆' },
+      { mode: 'mirror', base: '🚗', target: '🚗' },
+      { mode: 'mirror', base: '🦖', target: '🦖' },
+      { mode: 'mirror', base: '🎸', target: '🎸' },
+      { mode: 'angle', base: '➤', target: '➤' },
+      { mode: 'angle', base: '✈️', target: '✈️' },
+      { mode: 'angle', base: '🧭', target: '🧭' },
+      { mode: 'angle', base: '🔑', target: '🔑' },
+      { mode: 'angle', base: '✏️', target: '✏️' }
+    ];
+
+    let ansRow = 6;
+    let ansCol = 5;
+    let showAnswer = false;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    // 모든 브라우저/iOS Safari 호환 수동 둥근 사각형 함수 (native roundRect 미사용)
+    function fillAndStrokeRoundRect(ctx, x, y, w, h, r, fillColor, strokeColor, lineWidth) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+
+      if (fillColor) {
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+      }
+      if (strokeColor) {
+        ctx.lineWidth = lineWidth || 4;
+        ctx.strokeStyle = strokeColor;
+        ctx.stroke();
+      }
+    }
+
+    // 선명한 벡터 스톱워치 아이콘 그리기 (지름 36px 기준)
+    function drawStopwatch(ctx, cx, cy, diameter) {
+      const r = diameter / 2;
+      ctx.save();
+
+      // 상단 버튼 꼭지
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx - r * 0.25, cy - r * 1.32, r * 0.5, r * 0.26);
+
+      // 우측 상단 보조 버튼
+      ctx.save();
+      ctx.translate(cx + r * 0.76, cy - r * 0.78);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-r * 0.14, -r * 0.16, r * 0.28, r * 0.22);
+      ctx.restore();
+
+      // 시계 원판
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
+
+      // 시계 바늘
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx, cy - r * 0.62);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + r * 0.48, cy - r * 0.25);
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#ef4444';
+      ctx.stroke();
+
+      // 중심 축
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 모드 변경 시 UI 입력 필드 전환
+    function handleModeChange() {
+      const mode = document.getElementById('mode').value;
+      const baseLabel = document.getElementById('baseCharLabel');
+      const targetBox = document.getElementById('targetCharBox');
+      const angleBox = document.getElementById('angleDiffBox');
+      const baseInput = document.getElementById('baseChar');
+      const targetInput = document.getElementById('targetChar');
+
+      if (mode === 'char') {
+        baseLabel.textContent = '배경 문자 (다수)';
+        targetBox.classList.remove('hidden');
+        angleBox.classList.add('hidden');
+        if (['🐧', '🦆', '🚗', '🦖', '🎸', '➤', '✈️', '🧭', '🔑', '✏️'].includes(baseInput.value)) {
+          baseInput.value = '96';
+          targetInput.value = '69';
+        }
+      } else if (mode === 'mirror') {
+        baseLabel.textContent = '배경 이모지 / 기호';
+        targetBox.classList.add('hidden');
+        angleBox.classList.add('hidden');
+        if (!['🐧', '🦆', '🚗', '🦖', '🎸'].includes(baseInput.value)) {
+          baseInput.value = '🐧';
+          targetInput.value = '🐧';
+        }
+      } else if (mode === 'angle') {
+        baseLabel.textContent = '배경 기호 / 이모지';
+        targetBox.classList.add('hidden');
+        angleBox.classList.remove('hidden');
+        if (!['➤', '✈️', '🧭', '🔑', '✏️'].includes(baseInput.value)) {
+          baseInput.value = '➤';
+          targetInput.value = '➤';
+        }
+      }
+      randomizePosition();
+    }
+
+    // 프리셋 선택 적용
+    function handlePresetChange() {
+      const raw = document.getElementById('preset').value;
+      const parts = raw.split('|');
+      if (parts.length !== 3) return;
+      const [mode, base, target] = parts;
+
+      document.getElementById('mode').value = mode;
+      document.getElementById('baseChar').value = base;
+      document.getElementById('targetChar').value = target;
+
+      const baseLabel = document.getElementById('baseCharLabel');
+      const targetBox = document.getElementById('targetCharBox');
+      const angleBox = document.getElementById('angleDiffBox');
+
+      if (mode === 'char') {
+        baseLabel.textContent = '배경 문자 (다수)';
+        targetBox.classList.remove('hidden');
+        angleBox.classList.add('hidden');
+      } else if (mode === 'mirror') {
+        baseLabel.textContent = '배경 이모지 / 기호';
+        targetBox.classList.add('hidden');
+        angleBox.classList.add('hidden');
+      } else {
+        baseLabel.textContent = '배경 기호 / 이모지';
+        targetBox.classList.add('hidden');
+        angleBox.classList.remove('hidden');
+      }
+      randomizePosition();
+    }
+
+    // 정답 위치만 랜덤 재배치
+    function randomizePosition() {
+      const rows = Math.max(6, Math.min(20, parseInt(document.getElementById('rows').value, 10) || 14));
+      const cols = Math.max(5, Math.min(16, parseInt(document.getElementById('cols').value, 10) || 11));
+      ansRow = Math.floor(Math.random() * rows);
+      ansCol = Math.floor(Math.random() * cols);
+      drawQuiz();
+    }
+
+    // 완전 랜덤 문제 생성
+    function randomizeAll() {
+      const pick = RANDOM_POOL[Math.floor(Math.random() * RANDOM_POOL.length)];
+      document.getElementById('mode').value = pick.mode;
+      document.getElementById('baseChar').value = pick.base;
+      document.getElementById('targetChar').value = pick.target;
+
+      const baseLabel = document.getElementById('baseCharLabel');
+      const targetBox = document.getElementById('targetCharBox');
+      const angleBox = document.getElementById('angleDiffBox');
+
+      if (pick.mode === 'char') {
+        baseLabel.textContent = '배경 문자 (다수)';
+        targetBox.classList.remove('hidden');
+        angleBox.classList.add('hidden');
+      } else if (pick.mode === 'mirror') {
+        baseLabel.textContent = '배경 이모지 / 기호';
+        targetBox.classList.add('hidden');
+        angleBox.classList.add('hidden');
+      } else {
+        baseLabel.textContent = '배경 기호 / 이모지';
+        targetBox.classList.add('hidden');
+        angleBox.classList.remove('hidden');
+      }
+
+      randomizePosition();
+    }
+
+    // 정답 빨간 원 표시 토글
+    function toggleAnswer() {
+      showAnswer = !showAnswer;
+      const btn = document.getElementById('toggleAnsBtn');
+      if (showAnswer) {
+        btn.textContent = '⭕ 정답 위치 표시: ON';
+        btn.classList.remove('bg-slate-800', 'hover:bg-slate-700');
+        btn.classList.add('bg-rose-600', 'hover:bg-rose-500');
+      } else {
+        btn.textContent = '⭕ 정답 위치 표시: OFF';
+        btn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+        btn.classList.add('bg-slate-800', 'hover:bg-slate-700');
+      }
+      drawQuiz();
+    }
+
+    // 핵심 1080x1920 캔버스 그리기 함수 (try-catch 안전 보호)
+    function drawQuiz() {
+      try {
+        const canvas = document.getElementById('quizCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const W = canvas.width;   // 1080
+        const H = canvas.height;  // 1920
+
+        const mode = document.getElementById('mode').value || 'char';
+        const themeKey = document.getElementById('theme').value || 'cream';
+        const T = THEMES[themeKey] || THEMES.cream;
+
+        const baseChar = document.getElementById('baseChar').value || '96';
+        const targetChar = document.getElementById('targetChar').value || '69';
+        const rows = Math.max(6, Math.min(20, parseInt(document.getElementById('rows').value, 10) || 14));
+        const cols = Math.max(5, Math.min(16, parseInt(document.getElementById('cols').value, 10) || 11));
+        const badgeText = (document.getElementById('badgeText').value || '10-SECOND CHALLENGE!').trim();
+        const subText = (document.getElementById('subText').value || 'Can you find it? 👀').trim();
+        const angleDiff = parseFloat(document.getElementById('angleDiff').value) || 15;
+
+        // 인덱스 범위 보정
+        if (ansRow >= rows) ansRow = rows - 1;
+        if (ansCol >= cols) ansCol = cols - 1;
+
+        // 1. 배경 채우기
+        ctx.fillStyle = T.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // 외곽 라운드 프레임
+        fillAndStrokeRoundRect(ctx, 36, 36, W - 72, H - 72, 44, null, T.frame, 4);
+
+        // 2. 상단 챌린지 뱃지 ('10-SECOND CHALLENGE!') 완벽 가로/세로 중앙 정렬
+        const badgeX = 110;
+        const badgeY = 80;
+        const badgeW = W - 220;
+        const badgeH = 88;
+        const badgeMidY = badgeY + badgeH / 2;
+
+        fillAndStrokeRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, badgeH / 2, T.badgeBg, T.badgeBorder, 5);
+
+        ctx.save();
+        ctx.font = '900 37px "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+        const stopwatchDiameter = 36;
+        const iconTextGap = 14;
+        const measuredTextWidth = ctx.measureText(badgeText).width;
+        const totalContentWidth = stopwatchDiameter + iconTextGap + measuredTextWidth;
+        const startX = (W - totalContentWidth) / 2;
+
+        // 스톱워치 벡터 아이콘 렌더링 (수직 정중앙)
+        drawStopwatch(ctx, startX + stopwatchDiameter / 2, badgeMidY, stopwatchDiameter);
+
+        // 뱃지 텍스트 렌더링 (수직 정중앙)
+        ctx.fillStyle = T.badgeText;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, startX + stopwatchDiameter + iconTextGap, badgeMidY + 2);
+        ctx.restore();
+
+        // 3. 문제 헤더 카드
+        const cardX = 80;
+        const cardY = 198;
+        const cardW = W - 160;
+        const cardH = 178;
+        const cardMidY = cardY + cardH / 2;
+
+        fillAndStrokeRoundRect(ctx, cardX, cardY, cardW, cardH, 30, T.card, T.cardBorder, 5);
+
+        ctx.fillStyle = T.text;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (mode === 'char') {
+          ctx.font = '900 92px "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText(`FIND  ➔  ${targetChar}`, W / 2, cardMidY + 2);
+        } else if (mode === 'mirror') {
+          ctx.font = '900 54px "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText('FIND THE MIRRORED ONE!', W / 2, cardMidY - 24);
+          ctx.font = '700 33px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+          ctx.fillStyle = T.subText;
+          ctx.fillText('좌우가 반전된 하나를 찾으세요!', W / 2, cardMidY + 34);
+        } else if (mode === 'angle') {
+          ctx.font = '900 56px "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText('FIND THE ODD ANGLE!', W / 2, cardMidY - 24);
+          ctx.font = '700 33px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+          ctx.fillStyle = T.subText;
+          ctx.fillText('각도가 다른 하나를 찾으세요!', W / 2, cardMidY + 34);
+        }
+
+        // 4. 메인 그리드 영역 렌더링
+        const gridLeft = 75;
+        const gridTop = 418;
+        const gridWidth = W - 150;
+        const gridHeight = 1225;
+
+        const cellW = gridWidth / cols;
+        const cellH = gridHeight / rows;
+        const fontSize = Math.floor(Math.min(cellW * 0.64, cellH * 0.68));
+
+        ctx.font = `800 ${fontSize}px "Apple SD Gothic Neo", "Malgun Gothic", monospace, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cx = gridLeft + c * cellW + cellW / 2;
+            const cy = gridTop + r * cellH + cellH / 2;
+            const isTarget = (r === ansRow && c === ansCol);
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            if (mode === 'char') {
+              ctx.fillStyle = T.text;
+              ctx.fillText(isTarget ? targetChar : baseChar, 0, 0);
+            } else if (mode === 'mirror') {
+              if (isTarget) {
+                ctx.scale(-1, 1);
+              }
+              ctx.fillStyle = T.text;
+              ctx.fillText(baseChar, 0, 0);
+            } else if (mode === 'angle') {
+              const baseRad = -45 * (Math.PI / 180);
+              const diffRad = isTarget ? (angleDiff * (Math.PI / 180)) : 0;
+              ctx.rotate(baseRad + diffRad);
+              ctx.fillStyle = T.angleFill;
+              ctx.fillText(baseChar, 0, 0);
+            }
+
+            ctx.restore();
+
+            // 정답 하이라이트 원
+            if (isTarget && showAnswer) {
+              ctx.beginPath();
+              ctx.arc(cx, cy, Math.min(cellW, cellH) * 0.48, 0, Math.PI * 2);
+              ctx.lineWidth = 9;
+              ctx.strokeStyle = T.ring;
+              ctx.stroke();
+            }
+          }
+        }
+
+        // 5. 하단 안내 문구 및 댓글 유도 버튼
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 54px "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.lineWidth = 11;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = T.subStroke;
+        ctx.strokeText(subText, W / 2, 1722);
+        ctx.fillStyle = T.subFill;
+        ctx.fillText(subText, W / 2, 1722);
+
+        const pillY = 1782;
+        const pillH = 76;
+        fillAndStrokeRoundRect(ctx, 230, pillY, W - 460, pillH, pillH / 2, T.pillBg, null, 0);
+        ctx.fillStyle = T.pillText;
+        ctx.font = '800 34px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.fillText('COMMENT YOUR ANSWER! 👇', W / 2, pillY + pillH / 2 + 1);
+
+        // 정답 좌표 UI 업데이트
+        const infoEl = document.getElementById('answerInfo');
+        if (infoEl) {
+          infoEl.innerHTML = `
+            <span class="font-bold text-emerald-400">✅ 현재 정답 위치</span>
+            <span class="font-extrabold text-white">위에서 ${ansRow + 1}번째 줄, 왼쪽에서 ${ansCol + 1}번째 칸</span>
+          `;
+        }
+      } catch (err) {
+        console.error('drawQuiz error:', err);
+        showToast('화면 그리기 중 오류가 발생했습니다: ' + err.message);
+      }
+    }
+
+    // 아이폰 Safari용 <img> 모달 띄우기
+    function openMobileImageModal() {
+      try {
+        drawQuiz();
+        const canvas = document.getElementById('quizCanvas');
+        const dataUrl = canvas.toDataURL('image/png');
+        document.getElementById('exportPreviewImg').src = dataUrl;
+        document.getElementById('imageModal').classList.remove('hidden');
+      } catch (err) {
+        showToast('이미지 생성 중 오류가 발생했습니다.');
+      }
+    }
+
+    function closeMobileImageModal() {
+      document.getElementById('imageModal').classList.add('hidden');
+    }
+
+    // 일반 브라우저 PNG 다운로드
+    function downloadPNG() {
+      try {
+        drawQuiz();
+        const canvas = document.getElementById('quizCanvas');
+        const link = document.createElement('a');
+        const suffix = showAnswer ? '_answer' : '_quiz';
+        link.download = `shorts_quiz${suffix}_${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('💾 1080×1920 PNG 파일 저장을 시작했습니다.');
+      } catch (err) {
+        openMobileImageModal();
+      }
+    }
+
+    // iOS 공유 시트로 사진첩에 바로 저장 (Web Share API, 파일 공유)
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error('blob 생성 실패')), 'image/png');
+      });
+    }
+
+    async function shareToPhotos() {
+      try {
+        drawQuiz();
+        const canvas = document.getElementById('quizCanvas');
+        const blob = await canvasToBlob(canvas);
+        const suffix = showAnswer ? '_answer' : '_quiz';
+        const file = new File([blob], `shorts_quiz${suffix}_${Date.now()}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file] });
+        } else {
+          openMobileImageModal();
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // 사용자가 공유 취소
+        openMobileImageModal();
+      }
+    }
+
+    (function initShareButton() {
+      try {
+        const test = new File([new Blob(['x'], { type: 'image/png' })], 't.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [test] })) {
+          document.getElementById('shareBtn').classList.remove('hidden');
+        }
+      } catch (e) {}
+    })();
+
+    // 오프라인 사용을 위한 서비스 워커 등록
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+
+    // 스크립트 실행 즉시 + DOMContentLoaded + window load 시점에 모두 안전하게 호출
+    randomizePosition();
+    document.addEventListener('DOMContentLoaded', drawQuiz);
+    window.addEventListener('load', drawQuiz);
+  </script>
+</body>
+</html>
