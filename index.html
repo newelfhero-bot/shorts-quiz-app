@@ -1291,15 +1291,27 @@
       '{n}문제 다 찾으면 천재!', '99%가 못 찾는 퀴즈', '끝까지 찾을 수 있을까?', '눈썰미 테스트 {n}단계',
       '30초 안에 찾아보세요!', '상위 1% 눈썰미 도전', '두뇌 훈련 퀴즈 {n}문제', '다른 하나를 찾아라!',
       '숨은 그림 찾기 {n}단계', '집중력 최강자는 누구?', '{n}개 다 맞히면 레전드', '이거 찾으면 진짜 대박',
-      'ONLY 1% CAN FIND IT!', 'FIND THE ODD ONE OUT', '{n} LEVELS · CAN YOU WIN?', 'SPOT IT IN 30 SECONDS!'
+      'ONLY 1% CAN FIND IT!', 'FIND THE ODD ONE OUT', '{n} LEVELS · CAN YOU WIN?', 'SPOT IT IN 30 SECONDS!',
+      '30초 안에 찾아보세요!', '눈 크게 뜨고 찾아보세요', '찾으면 눈썰미 인정!', '이건 진짜 어렵다…',
+      '{n}문제 연속 도전!', '하나만 다르다!', '숨은 하나를 찾아라', '오늘의 눈썰미 테스트',
+      '몇 개나 찾을 수 있을까?', '마지막 문제 실화?', '천재만 찾는다는 퀴즈', '절대 못 찾는 문제',
+      '1분이면 찾을까?', '{n}단계 눈썰미 챌린지', '틀린 그림 아니고 틀린 글자!', '집중력 끝판왕 도전',
+      'CAN YOU SPOT IT?', 'EAGLE EYES ONLY!', '{n} PUZZLES · NO HINTS', 'ARE YOU A GENIUS?',
+      'FIND IT IF YOU CAN!', 'HARDEST QUIZ EVER?'
     ];
     const THUMB_SMALL = [
       '단계가 올라갈수록 어려워져요', '정답은 영상 안에서 공개!', '가족과 함께 도전해 보세요', '몇 개 맞혔는지 댓글로 👇',
       '집중력 · 관찰력 테스트', '마지막 문제가 진짜 어려워요', '친구에게도 보내 보세요', '30초 타이머 · 정답 공개',
-      'Can you beat all {n} levels?', 'Comment your score! 👇', 'Answers revealed! 🎉', 'Test your eyes 👀'
+      'Can you beat all {n} levels?', 'Comment your score! 👇', 'Answers revealed! 🎉', 'Test your eyes 👀',
+      '30초 타이머 · 정답 공개', '끝까지 보면 정답 공개!', '한 문제당 30초!', '{n}문제 중 몇 개?',
+      '못 찾아도 괜찮아요 😉', '아이도 어른도 함께 🎉', '점점 어려워지는 {n}단계', '정답 맞히고 댓글 남기기 👇',
+      '쉬운 문제부터 시작해요', '눈썰미 레벨 테스트', '오늘도 두뇌 운동 🧠', '친구랑 누가 빠른지 대결!',
+      'Level 1 → Level {n}', 'Only the sharpest win 🏆', 'How many did you get? 👀', 'No cheating! 🙈'
     ];
-    const THUMB_BADGE = ['{n} LEVELS', 'HARD', 'NEW', '🔥 도전', '{n}문제', 'LEVEL UP', '난이도 ★★★', 'QUIZ'];
-    const THUMB_EMOJI = ['👀', '🔍', '🤯', '😱', '🧠', '🔥', '🏆', '💯', '🎯', '⭐', '🤩', '❓', '😎', '🙌'];
+    const THUMB_BADGE = ['{n} LEVELS', 'HARD', 'NEW', '🔥 도전', '{n}문제', 'LEVEL UP', '난이도 ★★★', 'QUIZ',
+      '30초 퀴즈', '눈썰미 퀴즈', 'TRY IT!', '1% ONLY', '💯 도전', 'BRAIN QUIZ', '{n} PUZZLES', '최고 난이도'];
+    const THUMB_EMOJI = ['👀', '🔍', '🤯', '😱', '🧠', '🔥', '🏆', '💯', '🎯', '⭐', '🤩', '❓', '😎', '🙌',
+      '👏', '💡', '❗', '🥳', '🫣', '😍', '💪', '✨', '🎉'];
 
     // 배경 8종: 배경 그리기 + 글자 색 세트
     const THUMB_BGS = [
@@ -1310,7 +1322,15 @@
       { name: '초록 체크', c1: '#69db7c', c2: '#2f9e44', pat: 'checker', ray: 'rgba(255,255,255,.16)', fill: '#ffffff', stroke: '#113b1d', accent: '#ffe066', ribbon: '#113b1d', ribbonText: '#ffffff' },
       { name: '네온 밤', c1: '#1b1f3b', c2: '#0b0d1a', pat: 'neon', ray: 'rgba(77,171,247,.35)', fill: '#ffe066', stroke: '#000000', accent: '#f783ac', ribbon: '#f783ac', ribbonText: '#0b0d1a' },
       { name: '민트 꽃가루', c1: '#96f2d7', c2: '#20c997', pat: 'confetti', ray: '', fill: '#ffffff', stroke: '#063b2f', accent: '#ff6b6b', ribbon: '#ff6b6b', ribbonText: '#ffffff' },
-      { name: '만화 폭발', c1: '#fff3bf', c2: '#ffd43b', pat: 'burst', ray: 'rgba(255,107,107,.25)', fill: '#ff6b6b', stroke: '#1a1a1a', accent: '#1971c2', ribbon: '#1971c2', ribbonText: '#ffffff' }
+      { name: '만화 폭발', c1: '#fff3bf', c2: '#ffd43b', pat: 'burst', ray: 'rgba(255,107,107,.25)', fill: '#ff6b6b', stroke: '#1a1a1a', accent: '#1971c2', ribbon: '#1971c2', ribbonText: '#ffffff' },
+      { name: '주황 지그재그', c1: '#ffa94d', c2: '#e8590c', pat: 'zigzag', ray: 'rgba(255,255,255,.2)', fill: '#ffffff', stroke: '#3d1a00', accent: '#ffe066', ribbon: '#3d1a00', ribbonText: '#ffe066' },
+      { name: '청록 물방울', c1: '#3bc9db', c2: '#0b7285', pat: 'bubbles', ray: 'rgba(255,255,255,.22)', fill: '#ffffff', stroke: '#06323a', accent: '#ffe066', ribbon: '#ffe066', ribbonText: '#06323a' },
+      { name: '모눈 공책', c1: '#f8f9fa', c2: '#e9ecef', pat: 'grid', ray: 'rgba(28,126,214,.22)', fill: '#ff6b6b', stroke: '#1a1a1a', accent: '#1c7ed6', ribbon: '#1a1a1a', ribbonText: '#ffffff' },
+      { name: '분홍 물결', c1: '#ffdeeb', c2: '#f06595', pat: 'waves', ray: 'rgba(255,255,255,.35)', fill: '#ffffff', stroke: '#5c0b2f', accent: '#ffe066', ribbon: '#5c0b2f', ribbonText: '#ffffff' },
+      { name: '다이아 무늬', c1: '#4263eb', c2: '#364fc7', pat: 'argyle', ray: 'rgba(255,255,255,.13)', fill: '#ffe066', stroke: '#10184a', accent: '#ffffff', ribbon: '#ffffff', ribbonText: '#364fc7' },
+      { name: '우주 별밤', c1: '#212249', c2: '#06061a', pat: 'space', ray: 'rgba(255,255,255,.9)', fill: '#ffffff', stroke: '#000000', accent: '#ffd43b', ribbon: '#ffd43b', ribbonText: '#06061a' },
+      { name: '빨강·노랑 반반', c1: '#fa5252', c2: '#ffd43b', pat: 'split', ray: '', fill: '#ffffff', stroke: '#1a1a1a', accent: '#ffe066', ribbon: '#1a1a1a', ribbonText: '#ffffff' },
+      { name: '레트로 해', c1: '#ffe8cc', c2: '#ff8787', pat: 'sunset', ray: 'rgba(255,146,43,.55)', fill: '#ffffff', stroke: '#3b0f0f', accent: '#ffe066', ribbon: '#3b0f0f', ribbonText: '#ffe066' }
     ];
 
     // 같은 설정이면 같은 그림이 나오도록 고정된 난수
@@ -1414,6 +1434,73 @@
         rg.addColorStop(1, 'rgba(247,131,172,0)');
         ctx.fillStyle = rg;
         ctx.fillRect(0, 0, W, H);
+      } else if (B.pat === 'zigzag') {
+        ctx.strokeStyle = B.ray;
+        ctx.lineWidth = 16;
+        ctx.lineJoin = 'miter';
+        for (let y = -20; y < H + 60; y += 70) {
+          ctx.beginPath();
+          for (let x = -40, up = true; x < W + 60; x += 40, up = !up) ctx.lineTo(x, y + (up ? 0 : 26));
+          ctx.stroke();
+        }
+      } else if (B.pat === 'bubbles') {
+        ctx.fillStyle = B.ray;
+        for (let i = 0; i < 40; i++) {
+          const r = 10 + rnd() * 70;
+          ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, r, 0, 7); ctx.fill();
+        }
+      } else if (B.pat === 'grid') {
+        ctx.strokeStyle = B.ray;
+        ctx.lineWidth = 2;
+        for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(250,82,82,.45)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(90, 0); ctx.lineTo(90, H); ctx.stroke();
+      } else if (B.pat === 'waves') {
+        ctx.fillStyle = B.ray;
+        for (let k = 0; k < 6; k++) {
+          const base = H * (0.15 + k * 0.17);
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          for (let x = 0; x <= W; x += 10) ctx.lineTo(x, base + Math.sin(x / 90 + k) * 22);
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          ctx.globalAlpha = 0.35;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (B.pat === 'argyle') {
+        ctx.fillStyle = B.ray;
+        const dw = 120, dh = 160;
+        for (let y = -dh; y < H + dh; y += dh) for (let x = -dw; x < W + dw; x += dw) {
+          if (((x / dw) + (y / dh)) % 2 === 0) continue;
+          ctx.beginPath(); ctx.moveTo(x + dw / 2, y); ctx.lineTo(x + dw, y + dh / 2); ctx.lineTo(x + dw / 2, y + dh); ctx.lineTo(x, y + dh / 2); ctx.closePath(); ctx.fill();
+        }
+      } else if (B.pat === 'space') {
+        for (let i = 0; i < 160; i++) {
+          ctx.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.7})`;
+          ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, rnd() * 2.6 + 0.4, 0, 7); ctx.fill();
+        }
+        const pg = ctx.createRadialGradient(focusX, H * 0.5, 10, focusX, H * 0.5, 480);
+        pg.addColorStop(0, 'rgba(132,94,247,.45)');
+        pg.addColorStop(1, 'rgba(132,94,247,0)');
+        ctx.fillStyle = pg;
+        ctx.fillRect(0, 0, W, H);
+      } else if (B.pat === 'split') {
+        ctx.fillStyle = B.c2;
+        ctx.beginPath();
+        ctx.moveTo(focusX - 180, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(focusX - 380, H); ctx.closePath();
+        if (focusX < W / 2) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(focusX + 380, 0); ctx.lineTo(focusX + 180, H); ctx.lineTo(0, H); ctx.closePath(); }
+        ctx.fill();
+        ctx.fillStyle = B.c1;
+        ctx.fillRect(0, 0, 0, 0);
+      } else if (B.pat === 'sunset') {
+        ctx.fillStyle = B.ray;
+        const cx = focusX, cy = H * 0.78;
+        ctx.beginPath(); ctx.arc(cx, cy, 300, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = B.c1;
+        for (let k = 0; k < 6; k++) ctx.fillRect(cx - 320, cy - 40 - k * 46, 640, 10 + k * 2);
       } else if (B.pat === 'confetti') {
         const cols = ['#ff6b6b', '#ffd43b', '#4dabf7', '#ffffff', '#845ef7'];
         for (let i = 0; i < 90; i++) {
