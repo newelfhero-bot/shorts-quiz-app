@@ -208,6 +208,7 @@
           <label class="mt-2.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-300">
             <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 째깍 효과음 넣기
           </label>
+          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (째깍 3번 + 띵동)</button>
           <p class="mt-2 text-[11px] text-slate-500 text-center">공유 화면이 뜨면 [이미지 저장] / [동영상 저장]을 누르세요</p>
           <p class="mt-1 text-[11px] text-slate-500 text-center">이모지 그림: Google Noto Emoji · <a href="emoji-LICENSE.txt" class="underline">Apache License 2.0</a></p>
         </div>
@@ -1287,10 +1288,12 @@
     function cancelRecording() { cancelRec = true; }
 
     // 째깍 소리와 정답 효과음 (직접 합성한 소리라 저작권 걱정 없음)
+    const TICK_VOL = 0.2; // 째깍 소리 크기
+
     // 정답 공개 '띵동' 소리 (직접 합성). 째깍 소리보다 조금 또렷하게
     function addChime(actx, dest, at) {
       [[1046.5, 0], [1568, 0.16]].forEach(([freq, delay]) => {
-        [[1, 0.14], [2, 0.03]].forEach(([mul, vol]) => {
+        [[1, 0.3], [2, 0.06]].forEach(([mul, vol]) => {
           const o = actx.createOscillator(), g = actx.createGain();
           o.type = 'sine';
           o.frequency.value = freq * mul;
@@ -1306,6 +1309,18 @@
     }
 
     // 작고 일정한 째깍 소리 (직접 합성 → 저작권 걱정 없음). startAt: 녹화 시작 시각(오디오 시계)
+    // 앱에서 바로 소리 들어보기
+    async function previewSound() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const actx = new AC();
+        await actx.resume();
+        const t0 = actx.currentTime + 0.05;
+        scheduleSounds(actx, actx.destination, 3, t0, true);
+        setTimeout(() => actx.close(), 5000);
+      } catch (e) { showToast('소리를 재생하지 못했어요'); }
+    }
+
     function scheduleSounds(actx, dest, quizDur, startAt, withReveal) {
       if (withReveal) addChime(actx, dest, startAt + quizDur);
       for (let s = 0; s < Math.round(quizDur); s++) {
@@ -1314,11 +1329,11 @@
         o.type = 'triangle';
         o.frequency.value = 1000;
         g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(0.08, at + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+        g.gain.linearRampToValueAtTime(TICK_VOL, at + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
         o.connect(g).connect(dest);
         o.start(at);
-        o.stop(at + 0.07);
+        o.stop(at + 0.1);
       }
     }
 
@@ -1371,7 +1386,14 @@
 
       // 압축 안 한 소리(PCM) 트랙: QuickTime 'sowt' 형식
       if (t.kind === 'pcm') {
-        const entryP = box('sowt', u8(6), be16(1), be16(0), be16(0), be32(0), be16(t.channels), be16(16), be16(0), be16(0), be32(t.sampleRate << 16));
+        // Apple 'lpcm' SoundDescription V2 (iPhone이 직접 쓰는 방식)
+        const f64 = new DataView(new ArrayBuffer(8)); f64.setFloat64(0, t.sampleRate);
+        const entryP = box('lpcm', u8(6), be16(1),
+          be16(2), be16(0), be32(0),            // version 2, revision, vendor
+          be16(3), be16(16), be16(0xfffe), be16(0), be32(0x00010000), be32(72),
+          new Uint8Array(f64.buffer), be32(t.channels), be32(0x7f000000), be32(16),
+          be32(12),                              // signed integer | packed (little-endian)
+          be32(2 * t.channels), be32(1));
         const per = t.chunkFrames;
         const lastFrames = t.samples[t.samples.length - 1].frames;
         const stscRuns = lastFrames === per || t.samples.length === 1
@@ -1444,11 +1466,11 @@
         o.type = 'triangle';
         o.frequency.value = 1000;
         g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(0.08, at + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+        g.gain.linearRampToValueAtTime(TICK_VOL, at + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
         o.connect(g).connect(octx.destination);
         o.start(at);
-        o.stop(at + 0.07);
+        o.stop(at + 0.1);
       }
       if (quizDur < total) addChime(octx, octx.destination, quizDur + 0.02);
       const buf = await new Promise((ok, no) => {
