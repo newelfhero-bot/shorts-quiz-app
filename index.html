@@ -903,6 +903,10 @@
       document.getElementById('sizeLabel').textContent = `${F.w} × ${F.h}px`;
       document.getElementById('vidLabel').textContent = `${format === 'long' ? 30 : 10}초 동영상`;
       document.getElementById('thumbSection').classList.toggle('hidden', format !== 'long');
+      // 상단 배지: 숏폼 10초 / 롱폼 30초 (직접 고친 문구는 그대로 둠)
+      const bt = document.getElementById('badgeText');
+      const sec = format === 'long' ? 30 : 10;
+      if (/^\d+-SECOND CHALLENGE!$/.test(bt.value.trim()) || !bt.value.trim()) bt.value = `${sec}-SECOND CHALLENGE!`;
       document.getElementById('rows').value = F.rows;
       document.getElementById('cols').value = F.cols;
       for (const [id, key] of [['fmtShort', 'short'], ['fmtLong', 'long']]) {
@@ -974,7 +978,7 @@
         const baseChar = document.getElementById('baseChar').value || '96';
         const targetChar = document.getElementById('targetChar').value || '';
         const [rows, cols] = clampRC();
-        const badgeText = (document.getElementById('badgeText').value || '10-SECOND CHALLENGE!').trim();
+        const badgeText = (document.getElementById('badgeText').value || `${format === 'long' ? 30 : 10}-SECOND CHALLENGE!`).trim();
         let subText = (document.getElementById('subText').value || 'Can you find it? 👀').trim();
         if (videoFx && videoFx.reveal) subText = '정답 공개! 🎉';
         const diff = parseFloat(document.getElementById('angleDiff').value) || (M.diff || 15);
@@ -1285,13 +1289,13 @@
     // {n} 자리에는 '문제 수'가 들어감
     const THUMB_BIG = [
       '{n}문제 다 찾으면 천재!', '99%가 못 찾는 퀴즈', '끝까지 찾을 수 있을까?', '눈썰미 테스트 {n}단계',
-      '10초 안에 찾아보세요!', '상위 1% 눈썰미 도전', '두뇌 훈련 퀴즈 {n}문제', '다른 하나를 찾아라!',
+      '30초 안에 찾아보세요!', '상위 1% 눈썰미 도전', '두뇌 훈련 퀴즈 {n}문제', '다른 하나를 찾아라!',
       '숨은 그림 찾기 {n}단계', '집중력 최강자는 누구?', '{n}개 다 맞히면 레전드', '이거 찾으면 진짜 대박',
-      'ONLY 1% CAN FIND IT!', 'FIND THE ODD ONE OUT', '{n} LEVELS · CAN YOU WIN?', 'SPOT IT IN 10 SECONDS!'
+      'ONLY 1% CAN FIND IT!', 'FIND THE ODD ONE OUT', '{n} LEVELS · CAN YOU WIN?', 'SPOT IT IN 30 SECONDS!'
     ];
     const THUMB_SMALL = [
       '단계가 올라갈수록 어려워져요', '정답은 영상 안에서 공개!', '가족과 함께 도전해 보세요', '몇 개 맞혔는지 댓글로 👇',
-      '집중력 · 관찰력 테스트', '마지막 문제가 진짜 어려워요', '친구에게도 보내 보세요', '10초 타이머 · 정답 공개',
+      '집중력 · 관찰력 테스트', '마지막 문제가 진짜 어려워요', '친구에게도 보내 보세요', '30초 타이머 · 정답 공개',
       'Can you beat all {n} levels?', 'Comment your score! 👇', 'Answers revealed! 🎉', 'Test your eyes 👀'
     ];
     const THUMB_BADGE = ['{n} LEVELS', 'HARD', 'NEW', '🔥 도전', '{n}문제', 'LEVEL UP', '난이도 ★★★', 'QUIZ'];
