@@ -255,6 +255,7 @@
   <div id="videoModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4">
     <div class="w-full max-w-md flex flex-col items-center gap-3">
       <video id="videoPreview" class="max-h-[60vh] max-w-full rounded-2xl border-2 border-slate-700 bg-black" controls playsinline muted loop></video>
+      <p id="videoInfo" class="text-xs font-bold text-slate-300"></p>
       <button type="button" onclick="shareVideo()" class="w-full py-4 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-base">📲 사진첩에 동영상 저장</button>
       <a id="videoDownload" class="w-full py-3 rounded-xl bg-slate-800 text-center text-white font-bold text-sm border border-slate-700">💾 파일 앱에 저장</a>
       <button type="button" onclick="closeVideoModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-xs font-bold text-white">닫기 ✕</button>
@@ -1046,29 +1047,8 @@
           ctx.fillText(M.sub, cardCX, cardMidY + 34);
         }
 
-        // 동영상: 카운트다운 바
-        if (videoFx && !videoFx.reveal) {
-          const BR = L.bar;
-          const f = Math.max(0, 1 - videoFx.t / videoFx.quizDur);
-          const col = f > 0.5 ? '#22c55e' : f > 0.25 ? '#f59e0b' : '#ef4444';
-          fillAndStrokeRoundRect(ctx, BR.x, BR.y, BR.w, BR.h, BR.h / 2, T.cardBorder, null, 0);
-          if (f > 0) fillAndStrokeRoundRect(ctx, BR.x, BR.y, Math.max(BR.h, BR.w * f), BR.h, BR.h / 2, col, null, 0);
-          const secs = Math.max(1, Math.ceil(videoFx.quizDur - videoFx.t));
-          const r0 = BR.h * 1.25;
-          const bx = Math.max(BR.x + r0, Math.min(BR.x + BR.w - r0, BR.x + BR.w * f));
-          ctx.beginPath();
-          ctx.arc(bx, BR.y + BR.h / 2, r0, 0, Math.PI * 2);
-          ctx.fillStyle = col;
-          ctx.fill();
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = '#ffffff';
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `900 ${Math.round(r0 * 1.15)}px ${FONT}`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(String(secs), bx, BR.y + BR.h / 2 + 1);
-        }
+        // 동영상: 진행 바
+        if (videoFx && !videoFx.reveal && !videoFx.noBar) drawVideoBar(ctx, T, L.bar, videoFx);
 
         // 4. 메인 그리드
         const G = L.grid;
@@ -1268,31 +1248,58 @@
     // 오프라인 사용을 위한 서비스 워커 등록
 
     // ===== 동영상(MP4) 녹화: 숏폼 10초 / 롱폼 30초 =====
+    // 진행 바: 시간이 지날수록 왼쪽에서 오른쪽으로 차오름, 동그라미 숫자 = 남은 초
+    function drawVideoBar(ctx, T, BR, fx) {
+      const f = Math.min(1, Math.max(0, fx.t / fx.quizDur));
+      const col = f < 0.5 ? '#22c55e' : f < 0.75 ? '#f59e0b' : '#ef4444';
+      fillAndStrokeRoundRect(ctx, BR.x, BR.y, BR.w, BR.h, BR.h / 2, T.cardBorder, null, 0);
+      if (f > 0) fillAndStrokeRoundRect(ctx, BR.x, BR.y, Math.max(BR.h, BR.w * f), BR.h, BR.h / 2, col, null, 0);
+      const secs = Math.max(1, Math.ceil(fx.quizDur - fx.t));
+      const r0 = BR.h * 1.25;
+      const bx = Math.max(BR.x + r0, Math.min(BR.x + BR.w - r0, BR.x + BR.w * f));
+      ctx.beginPath();
+      ctx.arc(bx, BR.y + BR.h / 2, r0, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(r0 * 1.15)}px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(secs), bx, BR.y + BR.h / 2 + 1);
+    }
+
+    // 지금 화면 상태를 한 장 그려서 따로 보관 (녹화 중에는 이 그림 위에 바만 다시 그림 → 가볍고 빠름)
+    function snapshotLayer(fx) {
+      const canvas = document.getElementById('quizCanvas');
+      videoFx = fx;
+      drawQuiz();
+      const c = document.createElement('canvas');
+      c.width = canvas.width;
+      c.height = canvas.height;
+      c.getContext('2d').drawImage(canvas, 0, 0);
+      return c;
+    }
     let recording = false, cancelRec = false, lastVideo = null;
 
     function cancelRecording() { cancelRec = true; }
 
     // 째깍 소리와 정답 효과음 (직접 합성한 소리라 저작권 걱정 없음)
-    function scheduleSounds(actx, dest, quizDur, withReveal) {
-      const t0 = actx.currentTime + 0.05;
-      const beep = (at, freq, len, vol) => {
+    // 작고 일정한 째깍 소리 (직접 합성 → 저작권 걱정 없음). startAt: 녹화 시작 시각(오디오 시계)
+    function scheduleSounds(actx, dest, quizDur, startAt) {
+      for (let s = 0; s < Math.round(quizDur); s++) {
+        const at = startAt + s;
         const o = actx.createOscillator(), g = actx.createGain();
-        o.type = 'sine';
-        o.frequency.value = freq;
+        o.type = 'triangle';
+        o.frequency.value = 1000;
         g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(vol, at + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+        g.gain.linearRampToValueAtTime(0.08, at + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
         o.connect(g).connect(dest);
         o.start(at);
-        o.stop(at + len + 0.02);
-      };
-      for (let s = 0; s < Math.floor(quizDur); s++) {
-        const last3 = quizDur - s <= 3;
-        beep(t0 + s, last3 ? 1500 : 1000, 0.07, last3 ? 0.5 : 0.3);
-      }
-      if (withReveal) {
-        beep(t0 + quizDur, 880, 0.35, 0.45);
-        beep(t0 + quizDur + 0.15, 1320, 0.5, 0.45);
+        o.stop(at + 0.07);
       }
     }
 
@@ -1313,23 +1320,40 @@
       const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
       const mime = types.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
 
-      let stream, actx = null, rec;
+      // 문제 화면 / 정답 화면을 미리 그려 둠
+      const layerQ = snapshotLayer({ t: 0, quizDur, reveal: false, noBar: true });
+      const layerA = quizDur < total ? snapshotLayer({ t: quizDur, quizDur, reveal: true }) : null;
+      const theme = THEMES[document.getElementById('theme').value] || THEMES.cream;
+      const barRect = getLayout(canvas.width, canvas.height).bar;
+      const ctx2d = canvas.getContext('2d');
+      const drawFrame = t => {
+        const reveal = !!layerA && t >= quizDur;
+        ctx2d.drawImage(reveal ? layerA : layerQ, 0, 0);
+        if (!reveal) drawVideoBar(ctx2d, theme, barRect, { t, quizDur });
+      };
+
+      let stream, actx = null, rec, audioDest = null;
       try {
-        stream = canvas.captureStream(30);
+        // 소리 준비를 먼저 끝내고, 녹화 직전에 화면 캡처를 시작 (앞에 빈 시간이 생기지 않게)
         if (document.getElementById('soundOn').checked) {
           try {
             const AC = window.AudioContext || window.webkitAudioContext;
             actx = new AC();
             await actx.resume();
-            const dest = actx.createMediaStreamDestination();
-            scheduleSounds(actx, dest, quizDur, quizDur < total);
-            dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-          } catch (e) { actx = null; }
+            audioDest = actx.createMediaStreamDestination();
+          } catch (e) { actx = null; audioDest = null; }
         }
+        videoFx = { t: 0, quizDur, reveal: false };
+        drawFrame(0);
+        stream = canvas.captureStream(30);
+        if (audioDest) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
         const opts = { videoBitsPerSecond: format === 'long' ? 10000000 : 8000000 };
         if (mime) opts.mimeType = mime;
         rec = new MediaRecorder(stream, opts);
       } catch (err) {
+        videoFx = null;
+        drawQuiz();
+        if (actx) actx.close();
         showToast('동영상 녹화를 시작하지 못했어요: ' + err.message);
         return;
       }
@@ -1341,20 +1365,23 @@
       recording = true;
       cancelRec = false;
       setRecUI(true);
-      videoFx = { t: 0, quizDur, reveal: false };
-      drawQuiz();
-      rec.start(1000);
+      // 녹화기가 실제로 시작된 순간부터 시간을 잼 (아이폰에서 앞부분이 잘리는 문제 방지)
+      const started = new Promise(r => { rec.onstart = r; });
+      rec.start();
+      await Promise.race([started, new Promise(r => setTimeout(r, 400))]);
       const start = performance.now();
+      if (actx && audioDest) scheduleSounds(actx, audioDest, quizDur, actx.currentTime + 0.02);
 
       await new Promise(resolve => {
         const step = () => {
           if (cancelRec || document.hidden) { cancelRec = true; resolve(); return; }
           const t = (performance.now() - start) / 1000;
-          videoFx = { t, quizDur, reveal: quizDur < total && t >= quizDur };
-          drawQuiz();
+          const tt = Math.min(t, total);
+          drawFrame(tt);
           document.getElementById('recTime').textContent = `${Math.min(total, Math.floor(t))} / ${total}초`;
           document.getElementById('recBar').style.width = `${Math.min(100, t / total * 100)}%`;
-          if (t >= total) resolve(); else requestAnimationFrame(step);
+          // 마지막 화면을 아주 잠깐 더 유지해서 영상이 목표 길이보다 짧아지지 않게 함
+          if (t >= total + 0.1) resolve(); else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
       });
@@ -1383,6 +1410,11 @@
       lastVideo = { blob, ext, name, url };
       const v = document.getElementById('videoPreview');
       v.src = url;
+      v.onloadedmetadata = () => {
+        const d = v.duration;
+        document.getElementById('videoInfo').textContent = isFinite(d) ? `영상 길이 ${d.toFixed(1)}초 · ${ext.toUpperCase()}` : ext.toUpperCase();
+      };
+      document.getElementById('videoInfo').textContent = '';
       v.play().catch(() => {});
       const a = document.getElementById('videoDownload');
       a.href = url;
