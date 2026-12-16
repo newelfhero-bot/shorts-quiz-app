@@ -206,9 +206,9 @@
             </button>
           </div>
           <label class="mt-2.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-300">
-            <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 시계 초침 소리 넣기
+            <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 시계 째깍 소리 넣기
           </label>
-          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (초침 3번 + 띵동)</button>
+          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (째깍 3초 + 띵동)</button>
           <p class="mt-2 text-[11px] text-slate-500 text-center">공유 화면이 뜨면 [이미지 저장] / [동영상 저장]을 누르세요</p>
           <p class="mt-1 text-[11px] text-slate-500 text-center">이모지 그림: Google Noto Emoji · <a href="emoji-LICENSE.txt" class="underline">Apache License 2.0</a></p>
         </div>
@@ -1306,18 +1306,18 @@
     }
     // 시계 초침 '틱' (실시간 녹화·미리 듣기용) — 영상과 똑같은 소리
     const tickBufCache = new WeakMap();
-    function clockTick(ctx, dest, at) {
+    function clockTick(ctx, dest, at, k) {
       let b = tickBufCache.get(ctx);
       if (!b) {
         const w = makeSecondTick(ctx.sampleRate);
         b = ctx.createBuffer(1, w.length, ctx.sampleRate);
-        const d = b.getChannelData(0);
-        for (let i = 0; i < w.length; i++) d[i] = w[i] * 0.19;
+        b.getChannelData(0).set(w);
         tickBufCache.set(ctx, b);
       }
-      const src = ctx.createBufferSource();
+      const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = b;
-      src.connect(dest);
+      g.gain.value = (k || 0) % 2 === 0 ? TICK_STRONG : TICK_WEAK;
+      src.connect(g).connect(dest);
       src.start(at);
     }
 
@@ -1354,10 +1354,8 @@
 
     function scheduleSounds(actx, dest, quizDur, startAt, withReveal) {
       if (withReveal) addChime(actx, dest, startAt + quizDur);
-      for (let s = 0; s < Math.round(quizDur); s++) {
-        const at = startAt + s;
-        clockTick(actx, dest, at, s);
-      }
+      const count = Math.round(quizDur / TICK_STEP);
+      for (let k = 0; k < count; k++) clockTick(actx, dest, startAt + k * TICK_STEP, k);
     }
 
     function setRecUI(on) {
@@ -1541,37 +1539,47 @@
     }
 
 
-    // ===== 시계 초침 '틱' 소리 한 번 (직접 계산) =====
-    // 진짜 초침처럼: 톱니가 걸리는 아주 짧은 딸깍 두 번(약 9ms 간격) + 짧은 금속 울림 + 아주 작은 몸통 울림
+    // ===== 시계 '째깍' 한 번 (직접 계산) =====
+    // 참고 영상 분석: 0.25초마다(1초에 4번) 강·약 번갈아, 5~7kHz의 높고 밝은 소리, 약 0.03초 안에 사라짐
+    const TICK_STEP = 0.25;            // 0.25초 간격
+    const TICK_STRONG = 0.126;         // 강 (약 -18dB)
+    const TICK_WEAK = 0.089;           // 약 (강보다 3dB 작게)
     function makeSecondTick(sampleRate) {
-      const len = Math.floor(0.09 * sampleRate);
+      const len = Math.floor(0.06 * sampleRate);
       const buf = new Float32Array(len);
       let seed = 777;
       const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
-      const addClick = (start, vol) => {
+      const TAU = 0.0045;
+      // 넓은 대역 필터 (중심 6kHz) 를 거친 잡음
+      const bandNoise = (start, vol) => {
+        const w0 = 2 * Math.PI * 4600 / sampleRate, alpha = Math.sin(w0) / (2 * 1.4);
+        const a0 = 1 + alpha, b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - alpha) / a0;
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
         const s0 = Math.floor(start * sampleRate);
-        // 아주 짧은 잡음 펄스 (2ms)
-        const n = Math.floor(0.002 * sampleRate);
-        for (let i = 0; i < n; i++) buf[s0 + i] += noise() * vol * (1 - i / n);
-        // 금속 울림 (여러 고음이 빨리 사라짐)
-        [[2350, 0.012, 0.55], [3870, 0.008, 0.4], [5300, 0.005, 0.25]].forEach(([f, tau, a]) => {
-          const ph = noise() * Math.PI;
-          for (let i = 0; s0 + i < len && i < 0.06 * sampleRate; i++) {
-            const t = i / sampleRate;
-            buf[s0 + i] += Math.sin(2 * Math.PI * f * t + ph) * Math.exp(-t / tau) * a * vol;
-          }
-        });
-        // 몸통 울림 (낮고 아주 짧게)
-        for (let i = 0; s0 + i < len && i < 0.03 * sampleRate; i++) {
-          const t = i / sampleRate;
-          buf[s0 + i] += Math.sin(2 * Math.PI * 420 * t) * Math.exp(-t / 0.006) * 0.25 * vol;
+        for (let i = 0; s0 + i < len; i++) {
+          const t = i / sampleRate, xx = noise();
+          const y = b0 * xx + b2 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1; x1 = xx; y2 = y1; y1 = y;
+          const att = Math.min(1, i / 12);
+          buf[s0 + i] += y * Math.exp(-t / TAU) * att * vol;
         }
       };
-      addClick(0.0, 1.0);
-      addClick(0.009, 0.45);
+      // 짧은 금속 울림
+      const ring = (start, vol) => {
+        const s0 = Math.floor(start * sampleRate);
+        [[5250, 0.55], [6800, 0.35]].forEach(([f, a]) => {
+          const ph = noise() * Math.PI;
+          for (let i = 0; s0 + i < len; i++) {
+            const t = i / sampleRate;
+            buf[s0 + i] += Math.sin(2 * Math.PI * f * t + ph) * Math.exp(-t / TAU) * Math.min(1, i / 12) * a * vol * 0.35;
+          }
+        });
+      };
+      // 톱니가 걸리는 작은 딸깍 3번 (약 5ms 간격)
+      [[0, 1], [0.0045, 0.45], [0.009, 0.2]].forEach(([t0, v]) => { bandNoise(t0, v); ring(t0, v); });
       let m = 0;
       for (let i = 0; i < len; i++) m = Math.max(m, Math.abs(buf[i]));
-      for (let i = 0; i < len; i++) buf[i] /= m || 1;   // 최대값 1로 맞춤
+      for (let i = 0; i < len; i++) buf[i] /= m || 1;
       return buf;
     }
 
@@ -1607,12 +1615,13 @@
       }
       const peak = (buf, from, to) => { let m = 0; for (let i = Math.floor(from * sampleRate); i < Math.min(buf.length, to * sampleRate); i++) m = Math.max(m, Math.abs(buf[i])); return m; };
 
-      // 1초에 한 번 시계 초침 '틱' (매번 같은 소리)
-      const TICK_PEAK = 0.19;               // 약 -14dB (확인받은 크기)
+      // 0.25초마다 '째깍' (강·약 번갈아)
       const tick = makeSecondTick(sampleRate);
-      for (let s = 0; s < Math.round(quizDur); s++) {
-        const s0 = Math.floor((s + 0.02) * sampleRate);
-        for (let i = 0; i < tick.length && s0 + i < N; i++) out[s0 + i] += tick[i] * TICK_PEAK;
+      const count = Math.round(quizDur / TICK_STEP);
+      for (let k = 0; k < count; k++) {
+        const s0 = Math.floor((k * TICK_STEP + 0.02) * sampleRate);
+        const vol = k % 2 === 0 ? TICK_STRONG : TICK_WEAK;
+        for (let i = 0; i < tick.length && s0 + i < N; i++) out[s0 + i] += tick[i] * vol;
       }
 
       // 정답 공개 띵동 (롱폼)
