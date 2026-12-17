@@ -303,7 +303,7 @@
                 </div>
                 <textarea id="ytDesc" rows="12" oninput="updateUploadCounts()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium leading-relaxed text-white focus:outline-none focus:border-amber-400"></textarea>
               </div>
-              <p class="text-[11px] text-slate-500">영상에 맞춰 자동으로 바뀌어요. 타임라인은 유튜브 챕터로 인식돼요.</p>
+              <p class="text-[11px] text-slate-500">영상에 맞춰 자동으로 바뀌어요. 타임라인 시간은 유튜브에서 눌러서 이동할 수 있어요.</p>
             </div>
           </div>
         </div>
@@ -3027,13 +3027,13 @@
       const fill = t => t.replace(/\{n\}/g, n).replace(/\{big\}/g, big);
       const title = buildTitle(n, big, batch.map(b => b.cfg.mode));
 
-      // 유튜브 챕터: 첫 줄 00:00, 각 구간 10초 이상 (5초 인트로는 1번 문제에 포함)
+      // 타임라인: 썸네일 5초 뒤 1번 문제 시작, 마지막은 아웃트로(다른 퀴즈 보기)
       const outroSec = parseInt($('outroSec').value, 10) || 0;
       const chapters = batch.map((b, i) => {
-        const at = i === 0 ? 0 : INTRO_SEC + i * PROBLEM_TOTAL;
+        const at = INTRO_SEC + i * PROBLEM_TOTAL;
         return `${fmtTime(at)} ${i + 1}번 문제 - ${MODE_TITLE[b.cfg.mode] || '다른 하나 찾기'}`;
       });
-      if (outroSec >= 10) chapters.push(`${fmtTime(INTRO_SEC + n * PROBLEM_TOTAL)} 마무리`);
+      if (outroSec > 0) chapters.push(`${fmtTime(INTRO_SEC + n * PROBLEM_TOTAL)} 다른 퀴즈 보기`);
 
       const types = [...new Set(batch.map(b => MODE_TITLE[b.cfg.mode]).filter(Boolean))];
       const tags = YT_TAGS.slice(0, 5).concat(shuffle(YT_TAGS.slice(5)).slice(0, 2));
