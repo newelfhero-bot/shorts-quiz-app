@@ -249,6 +249,34 @@
               <button type="button" onclick="replaceSelected()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">🎲 선택 문제 새로 만들기</button>
               <button type="button" onclick="replaceWithEditor()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">📥 지금 화면 문제로 바꾸기</button>
             </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2.5">
+              <p class="text-xs font-black text-slate-200">🎵 인트로 · 아웃트로</p>
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
+                <input type="checkbox" id="introMusic" checked class="w-5 h-5 accent-rose-500" /> 인트로(썸네일 5초)에 배경음 넣기
+              </label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="outroSec" class="block text-xs font-bold text-slate-400 mb-1.5">아웃트로 길이</label>
+                  <select id="outroSec" onchange="updateBatchInfo();drawOutroPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+                    <option value="0">없음</option>
+                    <option value="10">10초</option>
+                    <option value="15">15초</option>
+                    <option value="20" selected>20초 (추천)</option>
+                  </select>
+                </div>
+                <label class="flex items-end gap-2 pb-3 text-xs font-bold text-slate-300">
+                  <input type="checkbox" id="outroMusic" checked class="w-5 h-5 accent-rose-500" /> 아웃트로 배경음
+                </label>
+              </div>
+              <div>
+                <label for="outroText" class="block text-xs font-bold text-slate-400 mb-1.5">아웃트로 문구</label>
+                <input type="text" id="outroText" value="다른 퀴즈도 도전해 보세요!" oninput="drawOutroPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+              </div>
+              <canvas id="outroCanvas" width="1920" height="1080" class="w-full rounded-lg border-2 border-slate-700 block" style="aspect-ratio:16/9"></canvas>
+              <p class="text-[11px] text-slate-500">점선 칸은 유튜브 스튜디오 <b>최종 화면</b>에서 '동영상'(2개)과 '구독' 요소를 올려 둘 자리예요. 유튜브 최종 화면은 영상 마지막 5~20초에 넣을 수 있어요.</p>
+              <button type="button" onclick="previewMusic('intro')" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 인트로 배경음 듣기</button>
+              <button type="button" onclick="previewMusic('outro')" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 아웃트로 배경음 듣기</button>
+            </div>
             <button type="button" onclick="exportBatch()" class="w-full py-4 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-base shadow-lg shadow-rose-500/20 transition">🎬 롱폼 전체 영상 만들기<br><span id="batchDurLabel" class="text-[11px] font-bold opacity-90"></span></button>
           </div>
         </div>
@@ -931,6 +959,7 @@
       document.getElementById('vidLabel').textContent = `${format === 'long' ? 30 : 10}초 동영상`;
       document.getElementById('thumbSection').classList.toggle('hidden', format !== 'long');
       document.getElementById('batchSection').classList.toggle('hidden', format !== 'long');
+      setTimeout(drawOutroPreview, 0);
       // 상단 배지: 숏폼 10초 / 롱폼 30초 (직접 고친 문구는 그대로 둠)
       const bt = document.getElementById('badgeText');
       const sec = format === 'long' ? 30 : 10;
@@ -1571,6 +1600,7 @@
       document.getElementById('thumbSmall').value = fillN(thumbState.smallTpl);
       document.getElementById('thumbBadge').value = fillN(thumbState.badgeTpl);
       drawThumb();
+      drawOutroPreview();
     }
 
     // 문제 수를 바꾸면, 직접 고치지 않은 문구에 새 숫자를 반영
@@ -2270,6 +2300,12 @@
       });
       const cp = peak(ch, 0, 1.3) || 1;
       for (const sg of segs) {
+        if (sg.music) {
+          const mus = synthMusic(sg.dur, sg.music, sampleRate);
+          const s0 = Math.floor(sg.start * sampleRate);
+          for (let i = 0; i < mus.length && s0 + i < N; i++) out[s0 + i] += mus[i];
+          continue;
+        }
         const count = Math.round(sg.quizDur / TICK_STEP);
         for (let k = 0; k < count; k++) {
           const s0 = Math.floor((sg.start + k * TICK_STEP + 0.02) * sampleRate);
@@ -2416,6 +2452,178 @@
     }
 
 
+    // ===== 배경음 (직접 작곡 · 합성 → 저작권 걱정 없음) =====
+    // intro: 밝고 신나는 짧은 징글 (128BPM, 드럼) / outro: 차분한 엔딩 곡 (96BPM), 끝에서 서서히 작아짐
+    function synthMusic(dur, kind, sampleRate) {
+      const buf = new Float32Array(Math.ceil(dur * sampleRate));
+      let seed = kind === 'intro' ? 4242 : 9191;
+      const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+      const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+      const add = (t, len, fn) => {
+        const s0 = Math.floor(t * sampleRate), n = Math.floor(len * sampleRate);
+        for (let i = 0; i < n && s0 + i < buf.length; i++) buf[s0 + i] += fn(i / sampleRate);
+      };
+      const env = (x, a, d) => (x < a ? x / a : Math.exp(-(x - a) / d));
+      const intro = kind === 'intro';
+      const bpm = intro ? 128 : 96, beat = 60 / bpm;
+      // 코드 진행 (MIDI 음 번호): 인트로 C-G-Am-F / 아웃트로 F-C-G-Am
+      const prog = intro
+        ? [[60, 64, 67], [67, 71, 74], [69, 72, 76], [65, 69, 72]]
+        : [[65, 69, 72], [60, 64, 67], [67, 71, 74], [69, 72, 76]];
+      const mel = intro
+        ? [72, 76, 79, 76, 74, 79, 83, 79, 76, 81, 84, 81, 77, 81, 84, 86]
+        : [72, 0, 76, 0, 74, 0, 71, 0, 72, 0, 76, 79, 81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 72, 0];
+      const beats = Math.ceil(dur / beat);
+      for (let b = 0; b < beats; b++) {
+        const t = b * beat;
+        const chord = prog[Math.floor(b / 2) % 4];
+        // 베이스
+        const root = hz(chord[0] - 24);
+        add(t, beat * 0.95, x => Math.sin(2 * Math.PI * root * x) * 0.45 * env(x, 0.01, intro ? 0.22 : 0.4));
+        // 화음 (부드러운 건반)
+        chord.forEach(m => {
+          const f = hz(m);
+          add(t, beat * (intro ? 0.9 : 1.6), x => (Math.sin(2 * Math.PI * f * x) + 0.3 * Math.sin(4 * Math.PI * f * x)) * (intro ? 0.1 : 0.08) * env(x, intro ? 0.005 : 0.04, intro ? 0.2 : 0.6));
+        });
+        // 멜로디 (실로폰 같은 소리, 8분음표)
+        for (let h = 0; h < 2; h++) {
+          const m = mel[(b * 2 + h) % mel.length];
+          if (!m) continue;
+          const f = hz(m);
+          add(t + h * beat / 2, beat * 0.7, x => (Math.sin(2 * Math.PI * f * x) + 0.25 * Math.sin(2 * Math.PI * 3 * f * x)) * 0.2 * env(x, 0.003, intro ? 0.14 : 0.25));
+        }
+        // 드럼
+        if (intro || b % 2 === 0) {
+          add(t, 0.2, x => Math.sin(2 * Math.PI * (48 + 80 * Math.exp(-x * 35)) * x) * (intro ? 0.75 : 0.4) * Math.exp(-x * 16));
+        }
+        if (intro && b % 2 === 1) add(t, 0.14, x => noise() * 0.28 * Math.exp(-x * 32));
+        if (intro) for (let h = 0; h < 2; h++) {
+          let prev = 0;
+          add(t + h * beat / 2, 0.05, x => { const v = noise(); const y = v - prev; prev = v; return y * 0.07 * Math.exp(-x * 90); });
+        }
+      }
+      // 시작 · 끝 부드럽게 + 크기 맞추기
+      let m = 0;
+      for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i]));
+      const peakTarget = intro ? 0.3 : 0.22;
+      const fadeIn = 0.03 * sampleRate, fadeOut = (intro ? 0.7 : Math.min(3, dur * 0.25)) * sampleRate;
+      for (let i = 0; i < buf.length; i++) {
+        let g = peakTarget / (m || 1);
+        if (i < fadeIn) g *= i / fadeIn;
+        if (i > buf.length - fadeOut) g *= Math.max(0, (buf.length - i) / fadeOut);
+        buf[i] *= g;
+      }
+      return buf;
+    }
+
+    // 배경음 미리 듣기
+    let musicCtx = null;
+    async function previewMusic(kind) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (musicCtx) { try { musicCtx.close(); } catch (e) {} }
+        musicCtx = new AC();
+        await musicCtx.resume();
+        const dur = kind === 'intro' ? INTRO_SEC : Math.max(10, parseInt($('outroSec').value, 10) || 20);
+        const pcm = synthMusic(dur, kind, musicCtx.sampleRate);
+        const b = musicCtx.createBuffer(1, pcm.length, musicCtx.sampleRate);
+        b.getChannelData(0).set(pcm);
+        const src = musicCtx.createBufferSource();
+        src.buffer = b;
+        src.connect(musicCtx.destination);
+        src.start();
+        showToast(kind === 'intro' ? '🎵 인트로 배경음 (5초)' : `🎵 아웃트로 배경음 (${dur}초)`);
+      } catch (e) { showToast('배경음을 재생하지 못했어요'); }
+    }
+
+    // ===== 아웃트로 화면 (유튜브 최종 화면용 자리 포함) =====
+    function drawOutro(ctx, W, H) {
+      const FONT = '"Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+      const B = THUMB_BGS[thumbState ? thumbState.bg : 0] || THUMB_BGS[0];
+      ctx.save();
+      ctx.scale(W / 1280, H / 720);         // 썸네일 배경 그리기를 그대로 사용 (1280×720 기준)
+      drawThumbBg(ctx, 1280, 720, B, mulberry32((thumbState && thumbState.seed) || 7), 900);
+      ctx.restore();
+
+      // 오른쪽: 다음 영상 자리 2개 (16:9)
+      const vw = 720, vh = 405, vx = W - vw - 90;
+      [[110], [H - vh - 110]].forEach(([vy], i) => {
+        ctx.save();
+        fillAndStrokeRoundRect(ctx, vx, vy, vw, vh, 26, 'rgba(0,0,0,.28)', null, 0);
+        ctx.setLineDash([26, 16]);
+        fillAndStrokeRoundRect(ctx, vx, vy, vw, vh, 26, null, 'rgba(255,255,255,.9)', 6);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 60px ${FONT}`;
+        ctx.fillText(i === 0 ? '▶ 다음 퀴즈' : '▶ 추천 영상', vx + vw / 2, vy + vh / 2);
+        ctx.restore();
+      });
+
+      // 왼쪽: 문구
+      const tx = 90, tw = W - vw - 90 - 90 - 80;
+      const tcx = tx + tw / 2;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.font = `800 52px ${FONT}`;
+      ctx.fillStyle = B.fill;
+      ctx.strokeStyle = B.stroke;
+      ctx.lineWidth = 10;
+      drawRich(ctx, '끝까지 봐 주셔서 고마워요!', tcx, 170, 'center', true);
+
+      const big = ($('outroText').value || '다른 퀴즈도 도전해 보세요!').trim() + ' 👉';
+      let size = 120, lines = null;
+      while (size >= 60) {
+        ctx.font = `900 ${size}px ${FONT}`;
+        lines = wrapText(ctx, big, tw, 3);
+        if (lines) break;
+        size -= 6;
+      }
+      if (!lines) lines = [big];
+      const lh = size * 1.1;
+      let y = 430 - (lines.length - 1) * lh / 2;
+      lines.forEach((ln, i) => {
+        ctx.font = `900 ${size}px ${FONT}`;
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = size * 0.2;
+        drawRich(ctx, ln, tcx + 7, y + 9, 'center', true);
+        ctx.lineWidth = size * 0.17; ctx.strokeStyle = B.stroke;
+        ctx.fillStyle = i === lines.length - 1 ? B.accent : B.fill;
+        drawRich(ctx, ln, tcx, y, 'center', true);
+        y += lh;
+      });
+
+      // 리본: 구독 · 좋아요
+      const rib = '구독 · 좋아요 부탁해요 👍';
+      ctx.font = `800 46px ${FONT}`;
+      const rw = measureRich(ctx, rib) + 70, rh = 84, ry = 640;
+      fillAndStrokeRoundRect(ctx, tcx - rw / 2, ry, rw, rh, 18, B.ribbon, null, 0);
+      ctx.fillStyle = B.ribbonText;
+      drawRich(ctx, rib, tcx, ry + rh / 2 + 2, 'center');
+
+      // 구독 버튼 자리 (동그라미)
+      const cx = tcx, cy = 880, r = 110;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
+      ctx.setLineDash([20, 12]);
+      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 46px ${FONT}`;
+      ctx.fillText('구독', cx, cy + 2);
+      ctx.restore();
+    }
+
+    function drawOutroPreview() {
+      const cv = $('outroCanvas');
+      if (!cv || format !== 'long') return;
+      const on = (parseInt($('outroSec').value, 10) || 0) > 0;
+      cv.style.display = on ? '' : 'none';
+      if (on) drawOutro(cv.getContext('2d'), cv.width, cv.height);
+    }
+
     // ===== 롱폼 한 번에 만들기 =====
     // 문제 하나 = 편집기 설정 + 만들어 둔 판(개수 세기/숨은 단어) + 정답 위치
     const PROBLEM_TOTAL = 30, PROBLEM_QUIZ = 25, INTRO_SEC = 5;
@@ -2513,9 +2721,10 @@
       const n = thumbN();
       $('batchNLabel').textContent = n;
       const cnt = batch.length;
-      const sec = INTRO_SEC + PROBLEM_TOTAL * cnt;
+      const outro = parseInt($('outroSec').value, 10) || 0;
+      const sec = INTRO_SEC + PROBLEM_TOTAL * cnt + outro;
       $('batchDurLabel').textContent = cnt
-        ? `썸네일 ${INTRO_SEC}초 + ${cnt}문제 × ${PROBLEM_TOTAL}초 = ${Math.floor(sec / 60)}분 ${sec % 60}초`
+        ? `썸네일 ${INTRO_SEC}초 + ${cnt}문제 × ${PROBLEM_TOTAL}초${outro ? ` + 아웃트로 ${outro}초` : ''} = ${Math.floor(sec / 60)}분 ${sec % 60}초`
         : '';
       const sel = batch.filter(b => b.sel).length;
       $('batchSelInfo').textContent = sel ? `${sel}개 선택됨` : '';
@@ -2614,13 +2823,24 @@
       intro.getContext('2d').drawImage($('thumbCanvas'), 0, 0, W, H);
 
       const n = batch.length;
-      const total = INTRO_SEC + PROBLEM_TOTAL * n;
+      const outroSec = parseInt($('outroSec').value, 10) || 0;
+      const outroStart = INTRO_SEC + PROBLEM_TOTAL * n;
+      const total = outroStart + outroSec;
       const segs = batch.map((_, i) => ({ start: INTRO_SEC + i * PROBLEM_TOTAL, quizDur: PROBLEM_QUIZ, reveal: true }));
+      if ($('introMusic').checked) segs.push({ music: 'intro', start: 0, dur: INTRO_SEC });
+      if (outroSec && $('outroMusic').checked) segs.push({ music: 'outro', start: outroStart, dur: outroSec });
+      let outro = null;
+      if (outroSec) {
+        outro = document.createElement('canvas');
+        outro.width = W; outro.height = H;
+        drawOutro(outro.getContext('2d'), W, H);
+      }
 
       // 문제 화면은 그 문제 차례가 왔을 때 만들고, 끝나면 버림 (메모리 절약)
       let cur = -1, layerQ = null, layerA = null, theme = null, barRect = null;
       const drawFrame = t => {
         if (t < INTRO_SEC) { ctx2d.drawImage(intro, 0, 0); return; }
+        if (outro && t >= outroStart) { ctx2d.drawImage(outro, 0, 0); return; }
         const i = Math.min(n - 1, Math.floor((t - INTRO_SEC) / PROBLEM_TOTAL));
         if (i !== cur) {
           cur = i;
