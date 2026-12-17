@@ -305,7 +305,7 @@
                 </div>
                 <textarea id="ytDesc" rows="12" oninput="updateUploadCounts()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium leading-relaxed text-white focus:outline-none focus:border-amber-400"></textarea>
               </div>
-              <p class="text-[11px] text-slate-500">설명 속 타임라인은 유튜브 '챕터'로 자동 인식돼요. 문제를 바꾸거나 아웃트로 길이를 바꾸면 시간도 다시 계산돼요.</p>
+              <p class="text-[11px] text-slate-500">영상에 맞춰 실시간으로 바뀌어요 (문제 교체 · 문제 수 · 아웃트로 길이 · 썸네일 문구). 타임라인은 유튜브 '챕터'로 자동 인식돼요.</p>
             </div>
           </div>
         </div>
@@ -1802,6 +1802,7 @@
     function drawThumb() {
       try {
         if (format !== 'long' || !thumbState) return;
+        try { if (batch.length) makeUploadText(false); } catch (e) {}
         document.getElementById('markerName').textContent = `(${THUMB_MARKERS[thumbState.marker || 0]} · ${THUMB_QSTYLES[thumbState.qstyle || 0]})`;
         const cv = document.getElementById('thumbCanvas');
         const ctx = cv.getContext('2d');
@@ -2966,7 +2967,9 @@
       '몇 개나 찾을 수 있을까? 숨은 그림 찾기 {n}문제 🧠',
       '끝까지 다 찾으면 레전드! {n}문제 눈썰미 퀴즈',
       '30초 안에 찾아보세요! {n}단계 두뇌 퀴즈 ⏱',
-      '{big} | {n}문제 눈썰미 퀴즈'
+      '{big} | {n}문제 눈썰미 퀴즈',
+      '{big} 👀 {n}문제 숨은 그림 찾기',
+      '{big} | 30초 두뇌 퀴즈 {n}문제'
     ];
     const YT_INTROS = [
       '{n}문제 눈썰미 퀴즈! 30초 안에 다른 하나를 찾아보세요 👀',
@@ -2987,14 +2990,15 @@
     function makeUploadText(reshuffle) {
       if (!batch.length) return;
       const n = batch.length;
-      // 문제 구성 · 아웃트로 길이가 그대로면 직접 고친 글을 지우지 않음
-      const sig = batch.map(b => b.cfg.mode).join(',') + '|' + $('outroSec').value;
-      if (reshuffle !== true && sig === ytSig) return;
-      ytSig = sig;
-      if (reshuffle || !ytTitleTpl) {
+      if (reshuffle === true || !ytTitleTpl) {
         ytTitleTpl = pickOther(YT_TITLES, ytTitleTpl);
         ytIntroTpl = pickOther(YT_INTROS, ytIntroTpl);
       }
+      // 영상 내용(문제 · 문제 수 · 아웃트로 · 썸네일 문구)이 바뀌면 바로 다시 씀
+      const sig = [batch.map(b => b.cfg.mode + ':' + b.cfg.base).join(','), $('outroSec').value,
+        $('thumbBig').value, ytTitleTpl, ytIntroTpl].join('|');
+      if (sig === ytSig) return;
+      ytSig = sig;
       const big = ($('thumbBig').value || '').trim() || '눈썰미 테스트';
       const fill = t => t.replace(/\{n\}/g, n).replace(/\{big\}/g, big);
       let title = fill(ytTitleTpl);
