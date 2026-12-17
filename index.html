@@ -284,6 +284,29 @@
               <button type="button" onclick="previewMusic('outro')" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 아웃트로 배경음 듣기</button>
             </div>
             <button type="button" onclick="exportBatch()" class="w-full py-4 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-base shadow-lg shadow-rose-500/20 transition">🎬 롱폼 전체 영상 만들기<br><span id="batchDurLabel" class="text-[11px] font-bold opacity-90"></span></button>
+
+            <!-- 유튜브 업로드용 제목 · 설명 -->
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-black text-slate-200">📝 유튜브 업로드 글</p>
+                <button type="button" onclick="makeUploadText(true)" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-white">🎲 다시 만들기</button>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="ytTitle" class="text-xs font-bold text-slate-400">제목 <span id="ytTitleCount" class="text-slate-500"></span></label>
+                  <button type="button" onclick="copyField('ytTitle')" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">📋 복사</button>
+                </div>
+                <textarea id="ytTitle" rows="2" maxlength="100" oninput="updateUploadCounts()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400"></textarea>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="ytDesc" class="text-xs font-bold text-slate-400">설명 (타임라인 · 해시태그 포함) <span id="ytDescCount" class="text-slate-500"></span></label>
+                  <button type="button" onclick="copyField('ytDesc')" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">📋 복사</button>
+                </div>
+                <textarea id="ytDesc" rows="12" oninput="updateUploadCounts()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium leading-relaxed text-white focus:outline-none focus:border-amber-400"></textarea>
+              </div>
+              <p class="text-[11px] text-slate-500">설명 속 타임라인은 유튜브 '챕터'로 자동 인식돼요. 문제를 바꾸거나 아웃트로 길이를 바꾸면 시간도 다시 계산돼요.</p>
+            </div>
           </div>
         </div>
 
@@ -2597,7 +2620,7 @@
       ctx.fillStyle = B.fill;
       ctx.strokeStyle = B.stroke;
       ctx.lineWidth = 10;
-      drawRich(ctx, '끝까지 봐 주셔서 고마워요!', tcx, 150, 'center', true);
+      drawRich(ctx, '끝까지 시청해 주셔서 감사합니다', tcx, 150, 'center', true);
 
       const big = ($('outroText').value || '다른 퀴즈도 도전해 보세요!').trim() + ' 👉';
       // 감사 문구(아래 끝 약 190)와 구독 리본(위 끝 약 490) 사이 높이에 맞춤
@@ -2889,6 +2912,7 @@
       const sel = batch.filter(b => b.sel).length;
       $('batchSelInfo').textContent = sel ? `${sel}개 선택됨` : '';
       $('batchActions').classList.toggle('hidden', !cnt);
+      if (cnt) makeUploadText(false);
     }
 
     function renderBatchList() {
@@ -2925,6 +2949,109 @@
       const keep = captureProblem();
       try { return fn(keep); }
       finally { applyProblem(keep); }
+    }
+
+    // ===== 유튜브 업로드용 제목 · 설명 =====
+    const MODE_TITLE = {
+      number: '숫자 찾기', korean: '한글 찾기', alpha: '영문 찾기', symbol: '기호 찾기',
+      mirror: '좌우 반전 찾기', flip: '뒤집힌 것 찾기', angle: '각도 다른 것 찾기', color: '색 다른 것 찾기',
+      size: '크기 다른 것 찾기', count: '개수 세기', wordKo: '숨은 한글 단어 찾기', wordEn: '숨은 영어 단어 찾기'
+    };
+    const YT_TITLES = [
+      '[눈썰미 퀴즈] {n}문제 다 맞히면 천재! 30초 안에 찾아보세요 👀',
+      '99%가 못 찾는 숨은 그림 찾기 {n}단계 | 두뇌 훈련 퀴즈',
+      '{n}문제 연속 도전! 다른 하나를 찾아라 🔍 집중력 테스트',
+      '상위 1% 눈썰미 테스트 {n}문제 | 30초 퀴즈',
+      '틀린 그림 아니고 틀린 글자! {n}단계 눈썰미 챌린지',
+      '몇 개나 찾을 수 있을까? 숨은 그림 찾기 {n}문제 🧠',
+      '끝까지 다 찾으면 레전드! {n}문제 눈썰미 퀴즈',
+      '30초 안에 찾아보세요! {n}단계 두뇌 퀴즈 ⏱',
+      '{big} | {n}문제 눈썰미 퀴즈'
+    ];
+    const YT_INTROS = [
+      '{n}문제 눈썰미 퀴즈! 30초 안에 다른 하나를 찾아보세요 👀',
+      '오늘의 두뇌 훈련 {n}문제! 끝까지 다 찾을 수 있을까요? 🧠',
+      '집중력 · 관찰력 테스트 {n}단계에 도전해 보세요 🔍',
+      '단계가 올라갈수록 어려워지는 {n}문제 숨은 그림 찾기! 🔥'
+    ];
+    const YT_TAGS = ['#퀴즈', '#눈썰미테스트', '#숨은그림찾기', '#두뇌게임', '#집중력테스트', '#다른그림찾기', '#두뇌훈련', '#brainquiz', '#findtheoddoneout'];
+
+    const fmtTime = sec => {
+      sec = Math.round(sec);
+      const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
+      const mm = String(m).padStart(2, '0'), ss = String(s2).padStart(2, '0');
+      return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    };
+
+    let ytTitleTpl = null, ytIntroTpl = null, ytSig = '';
+    function makeUploadText(reshuffle) {
+      if (!batch.length) return;
+      const n = batch.length;
+      // 문제 구성 · 아웃트로 길이가 그대로면 직접 고친 글을 지우지 않음
+      const sig = batch.map(b => b.cfg.mode).join(',') + '|' + $('outroSec').value;
+      if (reshuffle !== true && sig === ytSig) return;
+      ytSig = sig;
+      if (reshuffle || !ytTitleTpl) {
+        ytTitleTpl = pickOther(YT_TITLES, ytTitleTpl);
+        ytIntroTpl = pickOther(YT_INTROS, ytIntroTpl);
+      }
+      const big = ($('thumbBig').value || '').trim() || '눈썰미 테스트';
+      const fill = t => t.replace(/\{n\}/g, n).replace(/\{big\}/g, big);
+      let title = fill(ytTitleTpl);
+      if (title.length > 100) title = title.slice(0, 100);
+
+      // 유튜브 챕터: 첫 줄 00:00, 각 구간 10초 이상 (5초 인트로는 1번 문제에 포함)
+      const outroSec = parseInt($('outroSec').value, 10) || 0;
+      const chapters = batch.map((b, i) => {
+        const at = i === 0 ? 0 : INTRO_SEC + i * PROBLEM_TOTAL;
+        return `${fmtTime(at)} ${i + 1}번 문제 - ${MODE_TITLE[b.cfg.mode] || '다른 하나 찾기'}`;
+      });
+      if (outroSec >= 10) chapters.push(`${fmtTime(INTRO_SEC + n * PROBLEM_TOTAL)} 마무리`);
+
+      const types = [...new Set(batch.map(b => MODE_TITLE[b.cfg.mode]).filter(Boolean))];
+      const tags = YT_TAGS.slice(0, 5).concat(shuffle(YT_TAGS.slice(5)).slice(0, 2));
+      const desc = [
+        fill(ytIntroTpl),
+        '문제마다 25초 동안 찾고, 5초 뒤에 정답이 공개돼요.',
+        '몇 문제나 맞혔는지 댓글로 알려 주세요 👇',
+        '',
+        '⏱ 타임라인',
+        ...chapters,
+        '',
+        `🧩 이번 영상 문제 유형: ${types.join(', ')}`,
+        '',
+        '끝까지 시청해 주셔서 감사합니다 🙏',
+        '구독과 좋아요는 큰 힘이 돼요!',
+        '',
+        tags.join(' '),
+        '',
+        '🎨 Emoji: Google Noto Emoji (Apache License 2.0)'
+      ].join('\n');
+      $('ytTitle').value = title;
+      $('ytDesc').value = desc;
+      updateUploadCounts();
+    }
+
+    function updateUploadCounts() {
+      $('ytTitleCount').textContent = `(${$('ytTitle').value.length}/100)`;
+      $('ytDescCount').textContent = `(${$('ytDesc').value.length}/5000)`;
+    }
+
+    // 복사 버튼 (안 되는 브라우저는 선택 후 복사)
+    async function copyField(id) {
+      const el = $(id);
+      const text = el.value;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(id === 'ytTitle' ? '📋 제목을 복사했어요' : '📋 설명을 복사했어요');
+      } catch (e) {
+        el.focus();
+        el.select();
+        el.setSelectionRange(0, text.length);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e2) {}
+        showToast(ok ? '📋 복사했어요' : '글을 길게 눌러 [복사]를 눌러 주세요');
+      }
     }
 
     function makeBatch() {
