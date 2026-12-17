@@ -234,9 +234,8 @@
             <div>
               <label for="batchMix" class="block text-xs font-bold text-slate-400 mb-1.5">문제 구성</label>
               <select id="batchMix" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
-                <option value="same">지금 유형 · 테마로</option>
-                <option value="mode">유형 섞기</option>
-                <option value="all">유형 · 테마 모두 섞기</option>
+                <option value="all">모두 다르게 (추천)</option>
+                <option value="keepMode">유형은 지금 것, 스타일은 다르게</option>
               </select>
             </div>
           </div>
@@ -2465,22 +2464,40 @@
       return c.toDataURL('image/jpeg', 0.8);
     }
 
-    // 새 문제 하나 만들기 (구성 설정에 따라 유형/테마를 섞음)
-    function newProblem(baseCfg, usedKeys) {
-      const mix = $('batchMix').value;
+    const CELL_STYLES = ['plain', 'tile', 'bubble', 'checker'];
+
+    // 문제마다 유형 · 테마 · 칸 스타일이 겹치지 않게 미리 정함
+    function makePlan(n, keepMode, avoid = []) {
+      const take = (all, used) => {
+        const fresh = shuffle(all.filter(x => !used.includes(x)));
+        return fresh.length ? fresh[0] : pickOne(all);
+      };
+      const plans = [];
+      const usedM = avoid.map(c => c.mode), usedT = avoid.map(c => c.theme), usedC = [];
+      for (let i = 0; i < n; i++) {
+        // 다 쓰면 처음부터 다시 (12유형 / 10테마)
+        if (usedM.length >= Object.keys(MODES).length) usedM.length = 0;
+        if (usedT.length >= Object.keys(THEMES).length) usedT.length = 0;
+        if (usedC.length >= CELL_STYLES.length) usedC.length = 0;
+        const mode = keepMode ? $('mode').value : take(Object.keys(MODES), usedM);
+        const theme = take(Object.keys(THEMES), usedT);
+        const cell = take(CELL_STYLES, usedC);
+        usedM.push(mode); usedT.push(theme); usedC.push(cell);
+        plans.push({ mode, theme, cell });
+      }
+      return plans;
+    }
+
+    // 새 문제 하나 만들기 (정해 둔 유형 · 테마 · 칸 스타일로, 이미 나온 문제는 피함)
+    function newProblem(baseCfg, usedKeys, plan) {
       applyProblem(baseCfg, false);
-      if (mix !== 'same') {
-        const mode = pickOne(Object.keys(MODES));
-        $('mode').value = mode;
-        applyModeUI(mode, true);
-      }
-      if (mix === 'all') {
-        $('theme').value = pickOne(Object.keys(THEMES));
-        $('cellStyle').value = pickOne(['plain', 'plain', 'tile', 'bubble', 'checker']);
-      }
-      for (let k = 0; k < 8; k++) {
+      $('mode').value = plan.mode;
+      applyModeUI(plan.mode, true);
+      $('theme').value = plan.theme;
+      $('cellStyle').value = plan.cell;
+      for (let k = 0; k < 15; k++) {
         generateForMode(true);
-        const key = $('mode').value + '|' + $('baseChar').value + '|' + $('targetChar').value;
+        const key = $('mode').value + '|' + $('baseChar').value;
         if (!usedKeys.has(key)) { usedKeys.add(key); break; }
       }
       drawQuiz();
@@ -2545,8 +2562,9 @@
       const n = thumbN();
       withBusy(keep => {
         const used = new Set();
+        const plans = makePlan(n, $('batchMix').value === 'keepMode');
         batch = [];
-        for (let i = 0; i < n; i++) batch.push(newProblem(keep, used));
+        for (let i = 0; i < n; i++) batch.push(newProblem(keep, used, plans[i]));
       });
       // 편집기에는 1번 문제를 띄워서 썸네일 퀴즈 카드에도 1번이 보이게
       applyProblem(batch[0].cfg);
@@ -2558,8 +2576,11 @@
       const idx = batch.map((b, i) => (b.sel ? i : -1)).filter(i => i >= 0);
       if (!idx.length) { showToast('바꿀 문제 카드를 먼저 눌러 선택해 주세요'); return; }
       withBusy(keep => {
-        const used = new Set(batch.map(b => b.cfg.mode + '|' + b.cfg.base + '|' + b.cfg.target));
-        idx.forEach(i => { batch[i] = newProblem(batch[i].cfg, used); });
+        const used = new Set(batch.map(b => b.cfg.mode + '|' + b.cfg.base));
+        // 남아 있는 다른 문제들과 유형 · 테마가 겹치지 않게
+        const others = batch.filter(b => !b.sel).map(b => b.cfg);
+        const plans = makePlan(idx.length, $('batchMix').value === 'keepMode', others);
+        idx.forEach((i, k) => { batch[i] = newProblem(batch[i].cfg, used, plans[k]); });
       });
       renderBatchList();
       showToast(`🎲 ${idx.length}개 문제를 바꿨어요`);
