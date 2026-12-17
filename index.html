@@ -53,243 +53,241 @@
     <!-- 메인 2단 그리드 -->
     <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- 좌측 컨트롤 패널 -->
+      <!-- 좌측: 편집기 -->
       <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4">
 
-        <!-- 0. 영상 형식 -->
-        <div>
-          <span class="block text-xs font-bold text-slate-400 mb-1.5">영상 형식</span>
-          <div class="grid grid-cols-2 gap-2" role="group" aria-label="영상 형식">
-            <button type="button" id="fmtShort" onclick="setFormat('short')" class="fmt-btn py-3 rounded-xl text-sm font-black border transition">📱 숏폼 9:16<br><span class="text-[11px] font-bold opacity-80">1080 × 1920</span></button>
-            <button type="button" id="fmtLong" onclick="setFormat('long')" class="fmt-btn py-3 rounded-xl text-sm font-black border transition">🖥️ 롱폼 16:9<br><span class="text-[11px] font-bold opacity-80">1920 × 1080</span></button>
-          </div>
+        <!-- 영상 형식 -->
+        <div class="grid grid-cols-2 gap-2" role="group" aria-label="영상 형식">
+          <button type="button" id="fmtShort" onclick="setFormat('short')" class="fmt-btn py-3 rounded-xl text-sm font-black border transition">📱 숏폼 9:16<br><span class="text-[11px] font-bold opacity-80">1080 × 1920 · 10초</span></button>
+          <button type="button" id="fmtLong" onclick="setFormat('long')" class="fmt-btn py-3 rounded-xl text-sm font-black border transition">🖥️ 롱폼 16:9<br><span class="text-[11px] font-bold opacity-80">1920 × 1080 · 문제당 30초</span></button>
         </div>
 
-        <!-- 1. 퀴즈 유형 & 배경 테마 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 퀴즈 · 디자인 -->
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="mode" class="block text-xs font-bold text-slate-400 mb-1.5">1. 퀴즈 유형</label>
-            <select id="mode" onchange="handleModeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+            <label for="mode" class="block text-xs font-bold text-slate-400 mb-1.5">퀴즈 유형</label>
+            <select id="mode" onchange="handleModeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
               <optgroup label="다른 글자 찾기">
-                <option value="number">🔢 숫자 찾기</option>
-                <option value="korean">🇰🇷 한글 찾기</option>
-                <option value="alpha">🔤 영문 문자 찾기</option>
-                <option value="symbol">✳️ 기호 찾기</option>
+                <option value="number">🔢 숫자</option>
+                <option value="korean">🇰🇷 한글</option>
+                <option value="alpha">🔤 영문</option>
+                <option value="symbol">✳️ 기호</option>
               </optgroup>
               <optgroup label="모양이 다른 것 찾기">
-                <option value="mirror">🪞 좌우 반전(거울) 찾기</option>
-                <option value="flip">🙃 위아래 뒤집힌 것 찾기</option>
-                <option value="angle">🧭 미세 각도 / 방향 찾기</option>
-                <option value="color">🎨 색이 살짝 옅은 것 찾기</option>
-                <option value="size">🔍 크기가 살짝 작은 것 찾기</option>
+                <option value="mirror">🪞 좌우 반전</option>
+                <option value="flip">🙃 위아래 뒤집기</option>
+                <option value="angle">🧭 각도 다름</option>
+                <option value="color">🎨 색 옅음</option>
+                <option value="size">🔍 크기 작음</option>
               </optgroup>
               <optgroup label="세기 · 단어">
                 <option value="count">🧮 개수 세기</option>
-                <option value="wordKo">🔠 숨은 한글 단어 찾기</option>
-                <option value="wordEn">🔡 숨은 영어 단어 찾기</option>
+                <option value="wordKo">🔠 숨은 한글 단어</option>
+                <option value="wordEn">🔡 숨은 영어 단어</option>
               </optgroup>
             </select>
           </div>
           <div>
-            <label for="theme" class="block text-xs font-bold text-slate-400 mb-1.5">🎨 배경 테마 (10종)</label>
-            <select id="theme" onchange="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
-              <option value="cream">1) 따뜻한 크림</option>
-              <option value="dark">2) 다크 네온</option>
-              <option value="mint">3) 파스텔 민트</option>
-              <option value="lavender">4) 파스텔 라벤더</option>
-              <option value="sky">5) 스카이 블루</option>
-              <option value="white">6) 모던 화이트</option>
-              <option value="pink">7) 체리 핑크</option>
-              <option value="lemon">8) 레몬 옐로우</option>
-              <option value="chalk">9) 초록 칠판</option>
-              <option value="night">10) 미드나잇 퍼플</option>
+            <label for="preset" class="block text-xs font-bold text-slate-400 mb-1.5">프리셋 (<span id="presetLabel">숫자</span>)</label>
+            <select id="preset" onchange="handlePresetChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400"></select>
+          </div>
+          <div>
+            <label for="theme" class="block text-xs font-bold text-slate-400 mb-1.5">배경 테마</label>
+            <select id="theme" onchange="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+              <option value="cream">따뜻한 크림</option>
+              <option value="dark">다크 네온</option>
+              <option value="mint">파스텔 민트</option>
+              <option value="lavender">파스텔 라벤더</option>
+              <option value="sky">스카이 블루</option>
+              <option value="white">모던 화이트</option>
+              <option value="pink">체리 핑크</option>
+              <option value="lemon">레몬 옐로우</option>
+              <option value="chalk">초록 칠판</option>
+              <option value="night">미드나잇 퍼플</option>
+            </select>
+          </div>
+          <div>
+            <label for="cellStyle" class="block text-xs font-bold text-slate-400 mb-1.5">칸 스타일</label>
+            <select id="cellStyle" onchange="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+              <option value="plain">기본</option>
+              <option value="tile">타일 카드</option>
+              <option value="bubble">동그라미</option>
+              <option value="checker">체크무늬</option>
             </select>
           </div>
         </div>
 
-        <!-- 칸 스타일 -->
-        <div>
-          <label for="cellStyle" class="block text-xs font-bold text-slate-400 mb-1.5">🧩 칸 스타일</label>
-          <select id="cellStyle" onchange="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
-            <option value="plain">기본 (배경 없음)</option>
-            <option value="tile">타일 카드</option>
-            <option value="bubble">동그라미 버블</option>
-            <option value="checker">체크무늬</option>
-          </select>
-        </div>
-
-        <!-- 2. 추천 프리셋 (선택한 유형만 표시) -->
-        <div>
-          <label for="preset" class="block text-xs font-bold text-slate-400 mb-1.5">2. 추천 프리셋 (<span id="presetLabel">숫자</span>)</label>
-          <select id="preset" onchange="handlePresetChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400"></select>
-        </div>
-
-        <!-- 3. 배경 / 정답 커스텀 입력 -->
+        <!-- 문제 내용 -->
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="baseChar" id="baseCharLabel" class="block text-xs font-bold text-slate-400 mb-1.5">배경 글자 (다수)</label>
-            <input type="text" id="baseChar" value="96" maxlength="10" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+            <input type="text" id="baseChar" value="96" maxlength="10" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
           </div>
           <div id="targetCharBox">
             <label for="targetChar" id="targetCharLabel" class="block text-xs font-bold text-slate-400 mb-1.5">정답 글자 (1개)</label>
-            <input type="text" id="targetChar" value="69" maxlength="40" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-amber-300 focus:outline-none focus:border-amber-400" />
+            <input type="text" id="targetChar" value="69" maxlength="40" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-center text-amber-300 focus:outline-none focus:border-amber-400" />
           </div>
           <div id="angleDiffBox" class="hidden">
             <label for="angleDiff" id="angleDiffLabel" class="block text-xs font-bold text-slate-400 mb-1.5">기울기 차이 (도°)</label>
-            <input type="number" id="angleDiff" value="15" min="3" max="90" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-sky-300 focus:outline-none focus:border-amber-400" />
+            <input type="number" id="angleDiff" value="15" min="3" max="90" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-center text-sky-300 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div id="wordDirBox" class="hidden col-span-2">
+            <label for="wordDir" class="block text-xs font-bold text-slate-400 mb-1.5">숨기는 방향 (난이도)</label>
+            <select id="wordDir" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+              <option value="hv">가로 · 세로 (쉬움)</option>
+              <option value="diag" selected>+ 대각선 (보통)</option>
+              <option value="all">+ 거꾸로까지 (어려움)</option>
+            </select>
           </div>
         </div>
 
-        <!-- 단어 숨기는 방향 -->
-        <div id="wordDirBox" class="hidden">
-          <label for="wordDir" class="block text-xs font-bold text-slate-400 mb-1.5">숨기는 방향 (난이도)</label>
-          <select id="wordDir" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
-            <option value="hv">가로 · 세로 (쉬움)</option>
-            <option value="diag" selected>+ 대각선 (보통)</option>
-            <option value="all">+ 거꾸로까지 (어려움)</option>
-          </select>
-        </div>
-
-        <!-- 4. 행 / 열 설정 -->
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="rows" class="block text-xs font-bold text-slate-400 mb-1.5">세로 줄 수 (행: 4~20)</label>
-            <input type="number" id="rows" value="10" min="4" max="20" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
-          </div>
-          <div>
-            <label for="cols" class="block text-xs font-bold text-slate-400 mb-1.5">가로 칸 수 (열: 4~24)</label>
-            <input type="number" id="cols" value="10" min="4" max="24" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
-          </div>
-        </div>
-
-        <!-- 5. 상단 뱃지 / 하단 문구 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="badgeText" class="block text-xs font-bold text-slate-400 mb-1.5">상단 뱃지 문구</label>
-            <input type="text" id="badgeText" value="10-SECOND CHALLENGE!" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-semibold text-white focus:outline-none focus:border-amber-400" />
-          </div>
-          <div>
-            <label for="subText" class="block text-xs font-bold text-slate-400 mb-1.5">하단 안내 문구</label>
-            <input type="text" id="subText" value="Can you find it? 👀" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-semibold text-white focus:outline-none focus:border-amber-400" />
-          </div>
-        </div>
-
-        <!-- 정답 좌표 안내 박스 -->
+        <!-- 정답 안내 -->
         <div id="answerInfo" class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-2">
           <span class="text-slate-400">정답 위치 계산 중...</span>
         </div>
 
-        <!-- 액션 버튼들 (2칸) -->
+        <!-- 문제 버튼 -->
         <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="generateForMode()" class="w-full py-3.5 px-3 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">
-            ✨ <span id="genLabel">숫자</span> 새 문제
-          </button>
-          <button type="button" onclick="randomizeAll()" class="w-full py-3.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-black text-sm transition">
-            🎲 완전 랜덤
-          </button>
-          <button type="button" onclick="randomizePosition()" class="w-full py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-bold text-sm border border-slate-700 transition">
-            🔄 정답 위치 변경
-          </button>
-          <button type="button" id="toggleAnsBtn" onclick="toggleAnswer()" class="w-full py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-extrabold text-sm border border-slate-700 transition">
-            ⭕ 정답 표시 <span id="ansState">OFF</span>
-          </button>
+          <button type="button" onclick="generateForMode()" class="w-full py-3.5 px-3 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">✨ <span id="genLabel">숫자</span> 새 문제</button>
+          <button type="button" onclick="randomizeAll()" class="w-full py-3.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-black text-sm transition">🎲 완전 랜덤</button>
+          <button type="button" onclick="randomizePosition()" class="w-full py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-bold text-sm border border-slate-700 transition">🔄 정답 위치 변경</button>
+          <button type="button" id="toggleAnsBtn" onclick="toggleAnswer()" class="w-full py-3.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-extrabold text-sm border border-slate-700 transition">⭕ 정답 표시 <span id="ansState">OFF</span></button>
         </div>
 
-        <!-- 저장 버튼 -->
-        <div class="pt-2 border-t border-slate-800">
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" onclick="shareToPhotos()" class="w-full py-4 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-black text-sm leading-tight shadow-lg shadow-amber-400/20 transition">
-              📲 이미지 저장<br><span class="text-[11px] font-bold opacity-80">PNG 사진</span>
-            </button>
-            <button type="button" onclick="recordVideo()" class="w-full py-4 px-2 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-sm leading-tight shadow-lg shadow-rose-500/20 transition">
-              🎬 동영상 저장<br><span id="vidLabel" class="text-[11px] font-bold opacity-90">10초 MP4</span>
-            </button>
-          </div>
-          <label class="mt-2.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-300">
-            <input type="checkbox" id="soundOn" checked class="w-5 h-5 accent-rose-500" /> 동영상에 시계 째깍 소리 넣기
-          </label>
-          <button type="button" onclick="previewSound()" class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 효과음 미리 듣기 (째깍 3초 + 띵동)</button>
-          <p class="mt-2 text-[11px] text-slate-500 text-center">공유 화면이 뜨면 [이미지 저장] / [동영상 저장]을 누르세요</p>
-          <p class="mt-1 text-[11px] text-slate-500 text-center">이모지 그림: Google Noto Emoji · <a href="emoji-LICENSE.txt" class="underline">Apache License 2.0</a></p>
+        <!-- 이 문제 저장 -->
+        <div class="pt-3 border-t border-slate-800 grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="shareToPhotos()" class="w-full py-4 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-black text-sm leading-tight transition">📲 이미지 저장<br><span class="text-[11px] font-bold opacity-80">이 문제 사진</span></button>
+          <button type="button" onclick="recordVideo()" class="w-full py-4 px-2 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-sm leading-tight transition">🎬 동영상 저장<br><span id="vidLabel" class="text-[11px] font-bold opacity-90">10초 동영상</span></button>
         </div>
+
+        <!-- 세부 설정 (접기) -->
+        <details class="rounded-xl border border-slate-800 bg-slate-950/50">
+          <summary class="cursor-pointer select-none px-4 py-3 text-sm font-bold text-slate-300">⚙️ 세부 설정 (칸 수 · 문구)</summary>
+          <div class="px-4 pb-4 grid grid-cols-2 gap-3">
+            <div>
+              <label for="rows" class="block text-xs font-bold text-slate-400 mb-1.5">세로 줄 (4~20)</label>
+              <input type="number" id="rows" value="10" min="4" max="20" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="cols" class="block text-xs font-bold text-slate-400 mb-1.5">가로 칸 (4~24)</label>
+              <input type="number" id="cols" value="10" min="4" max="24" onchange="randomizePosition()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div class="col-span-2">
+              <label for="badgeText" class="block text-xs font-bold text-slate-400 mb-1.5">상단 배지 문구</label>
+              <input type="text" id="badgeText" value="10-SECOND CHALLENGE!" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-semibold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div class="col-span-2">
+              <label for="subText" class="block text-xs font-bold text-slate-400 mb-1.5">하단 안내 문구</label>
+              <input type="text" id="subText" value="Can you find it? 👀" oninput="drawQuiz()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-semibold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+        </details>
+
+        <p class="text-[11px] text-slate-500 text-center">저장하면 공유 화면이 떠요 → [이미지 저장] / [동영상 저장] · 이모지: Google Noto Emoji (<a href="emoji-LICENSE.txt" class="underline">Apache 2.0</a>)</p>
       </section>
 
-      <!-- 우측 실시간 캔버스 미리보기 -->
-      <section class="lg:col-span-7 flex flex-col items-center">
-        <div id="previewBox" class="w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-[#fcf9f0]" style="max-width:360px;aspect-ratio:9/16">
-          <canvas id="quizCanvas" width="1080" height="1920" class="w-full h-full block"></canvas>
+      <!-- 우측: 미리보기 + 롱폼 단계 -->
+      <section class="lg:col-span-7 flex flex-col items-center gap-5">
+        <div class="w-full flex flex-col items-center">
+          <div id="previewBox" class="w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-[#fcf9f0]" style="max-width:360px;aspect-ratio:9/16">
+            <canvas id="quizCanvas" width="1080" height="1920" class="w-full h-full block"></canvas>
+          </div>
+          <p class="mt-2.5 text-xs text-slate-400 text-center">미리보기 · 저장 크기 <strong id="sizeLabel" class="text-slate-200">1080 × 1920px</strong></p>
         </div>
-        <p class="mt-2.5 text-xs text-slate-400 text-center">
-          실시간 미리보기 (저장 시 <strong id="sizeLabel" class="text-slate-200">1080 × 1920px</strong> 원본 화질)
-        </p>
 
-        <!-- 롱폼 한 번에 만들기 -->
-        <div id="batchSection" class="hidden w-full mt-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
-          <h2 class="text-sm font-black text-white">🎞️ 롱폼 한 번에 만들기</h2>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="thumbN" class="block text-xs font-bold text-slate-400 mb-1.5">문제 수</label>
-              <input type="number" id="thumbN" value="6" min="1" max="12" oninput="refreshThumbN();updateBatchInfo()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+        <div id="longTools" class="hidden w-full space-y-5">
+
+          <!-- ① 문제 만들기 -->
+          <div id="batchSection" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+            <h2 class="text-sm font-black text-white"><span class="inline-block w-6 h-6 mr-1 rounded-full bg-violet-500 text-center leading-6">1</span> 문제 만들기</h2>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="thumbN" class="block text-xs font-bold text-slate-400 mb-1.5">문제 수</label>
+                <input type="number" id="thumbN" value="6" min="1" max="12" oninput="refreshThumbN();updateBatchInfo()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label for="batchMix" class="block text-xs font-bold text-slate-400 mb-1.5">문제 구성</label>
+                <select id="batchMix" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+                  <option value="all">모두 다르게</option>
+                  <option value="keepMode">유형만 고정</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label for="batchMix" class="block text-xs font-bold text-slate-400 mb-1.5">문제 구성</label>
-              <select id="batchMix" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
-                <option value="all">모두 다르게 (추천)</option>
-                <option value="keepMode">유형은 지금 것, 스타일은 다르게</option>
-              </select>
+            <button type="button" onclick="makeBatch()" class="w-full py-3.5 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">🧩 문제 <span id="batchNLabel">6</span>개 만들기</button>
+            <div id="batchList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            <div id="batchReplace" class="hidden space-y-2">
+              <p class="text-[11px] text-slate-400">카드를 눌러 선택하고 바꿔요. <span id="batchSelInfo" class="text-amber-300 font-bold"></span></p>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="replaceSelected()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">🎲 선택 문제 새로</button>
+                <button type="button" onclick="replaceWithEditor()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">📥 편집기 문제로</button>
+              </div>
             </div>
           </div>
-          <button type="button" onclick="makeBatch()" class="w-full py-3.5 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">🧩 문제 <span id="batchNLabel">6</span>개 만들기</button>
 
-          <div id="batchList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
-
-          <div id="batchActions" class="hidden space-y-2.5">
-            <p class="text-[11px] text-slate-400">카드를 눌러 선택한 뒤 바꿀 수 있어요. <span id="batchSelInfo" class="text-amber-300 font-bold"></span></p>
+          <!-- ② 썸네일 -->
+          <div id="thumbSection" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+            <h2 class="text-sm font-black text-white"><span class="inline-block w-6 h-6 mr-1 rounded-full bg-violet-500 text-center leading-6">2</span> 썸네일 <span class="text-slate-400 font-bold">1280 × 720 · 영상 처음 5초</span></h2>
+            <canvas id="thumbCanvas" width="1280" height="720" class="w-full rounded-xl border-2 border-slate-700 block" style="aspect-ratio:16/9"></canvas>
             <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" onclick="replaceSelected()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">🎲 선택 문제 새로 만들기</button>
-              <button type="button" onclick="replaceWithEditor()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">📥 지금 화면 문제로 바꾸기</button>
+              <button type="button" onclick="shuffleThumb()" class="w-full py-3 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">🎲 새로 섞기</button>
+              <button type="button" onclick="shuffleMarker()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">❓ 표시만 바꾸기</button>
             </div>
-            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2.5">
-              <p class="text-xs font-black text-slate-200">🎵 인트로 · 아웃트로</p>
-              <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
-                <input type="checkbox" id="introMusic" checked class="w-5 h-5 accent-rose-500" /> 인트로(썸네일 5초)에 배경음 넣기
-              </label>
-              <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
-                <input type="checkbox" id="transOn" checked class="w-5 h-5 accent-rose-500" /> 화면 전환 효과 (1초, 10종 랜덤)
-              </label>
-              <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
-                <input type="checkbox" id="whooshOn" checked class="w-5 h-5 accent-rose-500" /> 전환할 때 '슉' 효과음
-              </label>
-              <div class="grid grid-cols-2 gap-2.5">
+            <p class="text-[11px] text-slate-500 -mt-1">물음표 표시: <span id="markerName"></span></p>
+            <details class="rounded-xl border border-slate-800 bg-slate-950/50">
+              <summary class="cursor-pointer select-none px-4 py-3 text-sm font-bold text-slate-300">✏️ 썸네일 문구 고치기</summary>
+              <div class="px-4 pb-4 space-y-2.5">
                 <div>
-                  <label for="outroSec" class="block text-xs font-bold text-slate-400 mb-1.5">아웃트로 길이</label>
-                  <select id="outroSec" onchange="updateBatchInfo();drawOutroPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+                  <label for="thumbBig" class="block text-xs font-bold text-slate-400 mb-1.5">큰 문구</label>
+                  <input type="text" id="thumbBig" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+                </div>
+                <div>
+                  <label for="thumbSmall" class="block text-xs font-bold text-slate-400 mb-1.5">작은 문구</label>
+                  <input type="text" id="thumbSmall" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+                </div>
+                <div>
+                  <label for="thumbBadge" class="block text-xs font-bold text-slate-400 mb-1.5">모서리 배지</label>
+                  <input type="text" id="thumbBadge" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+                </div>
+              </div>
+            </details>
+            <button type="button" onclick="saveThumb()" class="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-black text-sm transition">📲 썸네일 사진 저장 (유튜브 업로드용)</button>
+          </div>
+
+          <div id="batchActions" class="hidden space-y-5">
+            <!-- ③ 아웃트로 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+              <h2 class="text-sm font-black text-white"><span class="inline-block w-6 h-6 mr-1 rounded-full bg-violet-500 text-center leading-6">3</span> 아웃트로 (다른 영상 보기)</h2>
+              <canvas id="outroCanvas" width="1920" height="1080" class="w-full rounded-xl border-2 border-slate-700 block" style="aspect-ratio:16/9"></canvas>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label for="outroSec" class="block text-xs font-bold text-slate-400 mb-1.5">길이</label>
+                  <select id="outroSec" onchange="updateBatchInfo();drawOutroPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
                     <option value="0">없음</option>
                     <option value="10">10초</option>
                     <option value="15">15초</option>
-                    <option value="20" selected>20초 (추천)</option>
+                    <option value="20" selected>20초</option>
                   </select>
                 </div>
-                <label class="flex items-end gap-2 pb-3 text-xs font-bold text-slate-300">
-                  <input type="checkbox" id="outroMusic" checked class="w-5 h-5 accent-rose-500" /> 아웃트로 배경음
-                </label>
+                <div class="col-span-2">
+                  <label for="outroText" class="block text-xs font-bold text-slate-400 mb-1.5">문구</label>
+                  <input type="text" id="outroText" value="다른 퀴즈도 도전해 보세요!" oninput="drawOutroPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
+                </div>
               </div>
-              <div>
-                <label for="outroText" class="block text-xs font-bold text-slate-400 mb-1.5">아웃트로 문구</label>
-                <input type="text" id="outroText" value="다른 퀴즈도 도전해 보세요!" oninput="drawOutroPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
-              </div>
-              <canvas id="outroCanvas" width="1920" height="1080" class="w-full rounded-lg border-2 border-slate-700 block" style="aspect-ratio:16/9"></canvas>
-              <p class="text-[11px] text-slate-500">점선 칸은 미리보기에만 보이고 <b>영상에서는 빈 공간</b>이에요. 유튜브 스튜디오 <b>최종 화면</b>에서 '동영상'(2개)과 '구독' 요소를 이 자리에 올리면 돼요. 유튜브 최종 화면은 영상 마지막 5~20초에 넣을 수 있어요.</p>
-              <button type="button" onclick="previewMusic('intro')" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 인트로 배경음 듣기</button>
-              <button type="button" onclick="previewMusic('outro')" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 아웃트로 배경음 듣기</button>
+              <p class="text-[11px] text-slate-500">점선 칸은 미리보기에만 보이고 영상에서는 빈 공간이에요. 유튜브 스튜디오 <b>최종 화면</b>에서 '동영상' 2개와 '구독'을 이 자리에 올리세요.</p>
             </div>
-            <button type="button" onclick="exportBatch()" class="w-full py-4 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-base shadow-lg shadow-rose-500/20 transition">🎬 롱폼 전체 영상 만들기<br><span id="batchDurLabel" class="text-[11px] font-bold opacity-90"></span></button>
 
-            <!-- 유튜브 업로드용 제목 · 설명 -->
-            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2.5">
+            <!-- ④ 영상 만들기 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+              <h2 class="text-sm font-black text-white"><span class="inline-block w-6 h-6 mr-1 rounded-full bg-violet-500 text-center leading-6">4</span> 전체 영상 만들기</h2>
+              <p class="text-[11px] text-slate-400">인트로 배경음 · 째깍 소리 · 정답 띵동 · 화면 전환 효과 · 아웃트로 배경음이 모두 자동으로 들어가요.</p>
+              <button type="button" onclick="exportBatch()" class="w-full py-4 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-base shadow-lg shadow-rose-500/20 transition">🎬 롱폼 전체 영상 만들기<br><span id="batchDurLabel" class="text-[11px] font-bold opacity-90"></span></button>
+            </div>
+
+            <!-- ⑤ 업로드 글 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-xs font-black text-slate-200">📝 유튜브 업로드 글</p>
-                <button type="button" onclick="makeUploadText(true)" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-white">🎲 다시 만들기</button>
+                <h2 class="text-sm font-black text-white"><span class="inline-block w-6 h-6 mr-1 rounded-full bg-violet-500 text-center leading-6">5</span> 유튜브 업로드 글</h2>
+                <button type="button" onclick="makeUploadText(true)" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-white">🎲 다시 쓰기</button>
               </div>
               <div>
                 <div class="flex items-center justify-between mb-1.5">
@@ -300,40 +298,14 @@
               </div>
               <div>
                 <div class="flex items-center justify-between mb-1.5">
-                  <label for="ytDesc" class="text-xs font-bold text-slate-400">설명 (타임라인 · 해시태그 포함) <span id="ytDescCount" class="text-slate-500"></span></label>
+                  <label for="ytDesc" class="text-xs font-bold text-slate-400">설명 <span id="ytDescCount" class="text-slate-500"></span></label>
                   <button type="button" onclick="copyField('ytDesc')" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">📋 복사</button>
                 </div>
                 <textarea id="ytDesc" rows="12" oninput="updateUploadCounts()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-medium leading-relaxed text-white focus:outline-none focus:border-amber-400"></textarea>
               </div>
-              <p class="text-[11px] text-slate-500">영상에 맞춰 실시간으로 바뀌어요 (문제 교체 · 문제 수 · 아웃트로 길이 · 썸네일 문구). 타임라인은 유튜브 '챕터'로 자동 인식돼요.</p>
+              <p class="text-[11px] text-slate-500">영상에 맞춰 자동으로 바뀌어요. 타임라인은 유튜브 챕터로 인식돼요.</p>
             </div>
           </div>
-        </div>
-
-        <!-- 유튜브 썸네일 (롱폼 전용) -->
-        <div id="thumbSection" class="hidden w-full mt-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
-          <h2 class="text-sm font-black text-white">🖼️ 유튜브 썸네일 <span class="text-slate-400 font-bold">1280 × 720</span></h2>
-          <canvas id="thumbCanvas" width="1280" height="720" class="w-full rounded-xl border-2 border-slate-700 block" style="aspect-ratio:16/9"></canvas>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="col-span-2">
-              <label for="thumbBig" class="block text-xs font-bold text-slate-400 mb-1.5">큰 문구</label>
-              <input type="text" id="thumbBig" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
-            </div>
-            <div class="col-span-2">
-              <label for="thumbSmall" class="block text-xs font-bold text-slate-400 mb-1.5">작은 문구</label>
-              <input type="text" id="thumbSmall" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
-            </div>
-            <div class="col-span-2">
-              <label for="thumbBadge" class="block text-xs font-bold text-slate-400 mb-1.5">모서리 배지</label>
-              <input type="text" id="thumbBadge" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
-            </div>
-          </div>
-          <button type="button" onclick="shuffleMarker()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">❓ 물음표 표시만 바꾸기 <span id="markerName" class="text-slate-400 font-bold"></span></button>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" onclick="shuffleThumb()" class="w-full py-3.5 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">🎲 썸네일 새로 섞기</button>
-            <button type="button" onclick="saveThumb()" class="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-black text-sm transition">📲 썸네일 저장</button>
-          </div>
-          <p class="text-[11px] text-slate-500">문구 · 배경 · 이모지 · 배치가 누를 때마다 다르게 섞여요. 썸네일 속 퀴즈 판은 지금 롱폼 문제로 그려져요. 문구는 직접 고칠 수도 있어요.</p>
         </div>
       </section>
 
@@ -985,9 +957,8 @@
       box.style.aspectRatio = F.aspect;
       box.style.maxWidth = F.maxW;
       document.getElementById('sizeLabel').textContent = `${F.w} × ${F.h}px`;
-      document.getElementById('vidLabel').textContent = `${format === 'long' ? 30 : 10}초 동영상`;
-      document.getElementById('thumbSection').classList.toggle('hidden', format !== 'long');
-      document.getElementById('batchSection').classList.toggle('hidden', format !== 'long');
+      document.getElementById('vidLabel').textContent = `이 문제 ${format === 'long' ? 30 : 10}초`;
+      document.getElementById('longTools').classList.toggle('hidden', format !== 'long');
       setTimeout(drawOutroPreview, 0);
       // 상단 배지: 숏폼 10초 / 롱폼 30초 (직접 고친 문구는 그대로 둠)
       const bt = document.getElementById('badgeText');
@@ -1803,7 +1774,7 @@
       try {
         if (format !== 'long' || !thumbState) return;
         try { if (batch.length) makeUploadText(false); } catch (e) {}
-        document.getElementById('markerName').textContent = `(${THUMB_MARKERS[thumbState.marker || 0]} · ${THUMB_QSTYLES[thumbState.qstyle || 0]})`;
+        document.getElementById('markerName').textContent = `${THUMB_MARKERS[thumbState.marker || 0]} · ${THUMB_QSTYLES[thumbState.qstyle || 0]}`;
         const cv = document.getElementById('thumbCanvas');
         const ctx = cv.getContext('2d');
         const W = cv.width, H = cv.height;
@@ -2447,7 +2418,7 @@
       const video = { kind: 'video', timescale: TS, width: W, height: H, config: avcC, samples, duration: frames * DELTA, ctts: needCtts };
 
       const tracks = [video];
-      if (document.getElementById('soundOn').checked) {
+      if (true) {
         try {
           const audio = await encodeTicks(total, segs);
           if (audio) tracks.push(audio); else showToast('이 기기는 효과음 넣기를 지원하지 않아 소리 없이 저장해요');
@@ -2913,6 +2884,7 @@
       const sel = batch.filter(b => b.sel).length;
       $('batchSelInfo').textContent = sel ? `${sel}개 선택됨` : '';
       $('batchActions').classList.toggle('hidden', !cnt);
+      $('batchReplace').classList.toggle('hidden', !cnt);
       if (cnt) makeUploadText(false);
     }
 
@@ -3118,8 +3090,8 @@
       const outroStart = INTRO_SEC + PROBLEM_TOTAL * n;
       const total = outroStart + outroSec;
       const segs = batch.map((_, i) => ({ start: INTRO_SEC + i * PROBLEM_TOTAL, quizDur: PROBLEM_QUIZ, reveal: true }));
-      if ($('introMusic').checked) segs.push({ music: 'intro', start: 0, dur: INTRO_SEC });
-      if (outroSec && $('outroMusic').checked) segs.push({ music: 'outro', start: outroStart, dur: outroSec });
+      segs.push({ music: 'intro', start: 0, dur: INTRO_SEC });
+      if (outroSec) segs.push({ music: 'outro', start: outroStart, dur: outroSec });
       let outro = null;
       if (outroSec) {
         outro = document.createElement('canvas');
@@ -3131,10 +3103,10 @@
       const scenes = [{ kind: 'intro', start: 0 }];
       batch.forEach((_, i) => scenes.push({ kind: 'q', i, start: INTRO_SEC + i * PROBLEM_TOTAL }));
       if (outro) scenes.push({ kind: 'outro', start: outroStart });
-      const useTrans = $('transOn').checked;
+      const useTrans = true;
       const trans = planTransitions(scenes.length - 1, scenes.slice(1).map((sc, k) => sc.kind === 'q' && scenes[k].kind === 'q'));
       const HALF = 0.5;
-      if (useTrans && $('whooshOn').checked && $('soundOn').checked) {
+      if (useTrans) {
         for (let k = 1; k < scenes.length; k++) segs.push({ whoosh: scenes[k].start });
       }
 
@@ -3239,7 +3211,7 @@
       let stream, actx = null, rec, audioDest = null;
       try {
         // 소리 준비를 먼저 끝내고, 녹화 직전에 화면 캡처를 시작 (앞에 빈 시간이 생기지 않게)
-        if (document.getElementById('soundOn').checked) {
+        if (true) {
           try {
             const AC = window.AudioContext || window.webkitAudioContext;
             actx = new AC();
