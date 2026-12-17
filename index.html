@@ -2572,19 +2572,21 @@
       ctx.fillStyle = B.fill;
       ctx.strokeStyle = B.stroke;
       ctx.lineWidth = 10;
-      drawRich(ctx, '끝까지 봐 주셔서 고마워요!', tcx, 170, 'center', true);
+      drawRich(ctx, '끝까지 봐 주셔서 고마워요!', tcx, 150, 'center', true);
 
       const big = ($('outroText').value || '다른 퀴즈도 도전해 보세요!').trim() + ' 👉';
+      // 감사 문구(아래 끝 약 190)와 구독 리본(위 끝 약 490) 사이 높이에 맞춤
+      const bandTop = 200, bandBottom = 480;
       let size = 108, lines = null;
-      while (size >= 56) {
+      while (size >= 44) {
         ctx.font = `900 ${size}px ${FONT}`;
         lines = wrapText(ctx, big, tw, 3);
-        if (lines) break;
-        size -= 6;
+        if (lines && lines.length * size * 1.1 <= bandBottom - bandTop) break;
+        size -= 4;
       }
       if (!lines) lines = [big];
       const lh = size * 1.1;
-      let y = 390 - (lines.length - 1) * lh / 2;
+      let y = (bandTop + bandBottom) / 2 - (lines.length - 1) * lh / 2;
       lines.forEach((ln, i) => {
         ctx.font = `900 ${size}px ${FONT}`;
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = size * 0.2;
@@ -2600,7 +2602,7 @@
       let rf = 72;
       ctx.font = `900 ${rf}px ${FONT}`;
       while (measureRich(ctx, rib) + 90 > tw + 40 && rf > 44) { rf -= 2; ctx.font = `900 ${rf}px ${FONT}`; }
-      const rw = measureRich(ctx, rib) + 90, rh = rf + 52, ry = 590;
+      const rw = measureRich(ctx, rib) + 90, rh = rf + 52, ry = 505;
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
       fillAndStrokeRoundRect(ctx, tcx - rw / 2, ry, rw, rh, 26, B.ribbon, null, 0);
@@ -2609,7 +2611,7 @@
       drawRich(ctx, rib, tcx, ry + rh / 2 + 3, 'center');
 
       // 구독 버튼 자리 (큰 동그라미) — 미리보기에서만 표시
-      const cx = tcx, cy = 875, r = 150;
+      const cx = tcx, cy = 800, r = 150;
       if (!guides) return;
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
