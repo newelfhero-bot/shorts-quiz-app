@@ -2574,8 +2574,8 @@
       drawRich(ctx, '끝까지 봐 주셔서 고마워요!', tcx, 170, 'center', true);
 
       const big = ($('outroText').value || '다른 퀴즈도 도전해 보세요!').trim() + ' 👉';
-      let size = 120, lines = null;
-      while (size >= 60) {
+      let size = 108, lines = null;
+      while (size >= 56) {
         ctx.font = `900 ${size}px ${FONT}`;
         lines = wrapText(ctx, big, tw, 3);
         if (lines) break;
@@ -2583,7 +2583,7 @@
       }
       if (!lines) lines = [big];
       const lh = size * 1.1;
-      let y = 430 - (lines.length - 1) * lh / 2;
+      let y = 390 - (lines.length - 1) * lh / 2;
       lines.forEach((ln, i) => {
         ctx.font = `900 ${size}px ${FONT}`;
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = size * 0.2;
@@ -2594,16 +2594,21 @@
         y += lh;
       });
 
-      // 리본: 구독 · 좋아요
+      // 리본: 구독 · 좋아요 (크게)
       const rib = '구독 · 좋아요 부탁해요 👍';
-      ctx.font = `800 46px ${FONT}`;
-      const rw = measureRich(ctx, rib) + 70, rh = 84, ry = 640;
-      fillAndStrokeRoundRect(ctx, tcx - rw / 2, ry, rw, rh, 18, B.ribbon, null, 0);
+      let rf = 72;
+      ctx.font = `900 ${rf}px ${FONT}`;
+      while (measureRich(ctx, rib) + 90 > tw + 40 && rf > 44) { rf -= 2; ctx.font = `900 ${rf}px ${FONT}`; }
+      const rw = measureRich(ctx, rib) + 90, rh = rf + 52, ry = 590;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+      fillAndStrokeRoundRect(ctx, tcx - rw / 2, ry, rw, rh, 26, B.ribbon, null, 0);
+      ctx.restore();
       ctx.fillStyle = B.ribbonText;
-      drawRich(ctx, rib, tcx, ry + rh / 2 + 2, 'center');
+      drawRich(ctx, rib, tcx, ry + rh / 2 + 3, 'center');
 
-      // 구독 버튼 자리 (동그라미)
-      const cx = tcx, cy = 880, r = 110;
+      // 구독 버튼 자리 (큰 동그라미)
+      const cx = tcx, cy = 875, r = 150;
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
@@ -2611,8 +2616,8 @@
       ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = '#ffffff';
-      ctx.font = `900 46px ${FONT}`;
-      ctx.fillText('구독', cx, cy + 2);
+      ctx.font = `900 66px ${FONT}`;
+      ctx.fillText('구독', cx, cy + 3);
       ctx.restore();
     }
 
