@@ -2932,25 +2932,6 @@
       mirror: '좌우 반전 찾기', flip: '뒤집힌 것 찾기', angle: '각도 다른 것 찾기', color: '색 다른 것 찾기',
       size: '크기 다른 것 찾기', count: '개수 세기', wordKo: '숨은 한글 단어 찾기', wordEn: '숨은 영어 단어 찾기'
     };
-    const YT_TITLES = [
-      '[눈썰미 퀴즈] {n}문제 다 맞히면 천재! 30초 안에 찾아보세요 👀',
-      '99%가 못 찾는 숨은 그림 찾기 {n}단계 | 두뇌 훈련 퀴즈',
-      '{n}문제 연속 도전! 다른 하나를 찾아라 🔍 집중력 테스트',
-      '상위 1% 눈썰미 테스트 {n}문제 | 30초 퀴즈',
-      '틀린 그림 아니고 틀린 글자! {n}단계 눈썰미 챌린지',
-      '몇 개나 찾을 수 있을까? 숨은 그림 찾기 {n}문제 🧠',
-      '끝까지 다 찾으면 레전드! {n}문제 눈썰미 퀴즈',
-      '30초 안에 찾아보세요! {n}단계 두뇌 퀴즈 ⏱',
-      '{big} | {n}문제 눈썰미 퀴즈',
-      '{big} 👀 {n}문제 숨은 그림 찾기',
-      '{big} | 30초 두뇌 퀴즈 {n}문제'
-    ];
-    const YT_INTROS = [
-      '{n}문제 눈썰미 퀴즈! 30초 안에 다른 하나를 찾아보세요 👀',
-      '오늘의 두뇌 훈련 {n}문제! 끝까지 다 찾을 수 있을까요? 🧠',
-      '집중력 · 관찰력 테스트 {n}단계에 도전해 보세요 🔍',
-      '단계가 올라갈수록 어려워지는 {n}문제 숨은 그림 찾기! 🔥'
-    ];
     const YT_TAGS = ['#퀴즈', '#눈썰미테스트', '#숨은그림찾기', '#두뇌게임', '#집중력테스트', '#다른그림찾기', '#두뇌훈련', '#brainquiz', '#findtheoddoneout'];
 
     const fmtTime = sec => {
@@ -2960,23 +2941,91 @@
       return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
     };
 
-    let ytTitleTpl = null, ytIntroTpl = null, ytSig = '';
+    // ===== 유튜브 제목 조합기 =====
+    // 앞머리 + 핵심 문구 + 구분 기호 + 설명 + 이모지 (+ 이번 영상 문제 유형, 썸네일 문구)
+    const T_PREFIX = ['', '', '[눈썰미 퀴즈]', '[두뇌 퀴즈]', '[숨은그림찾기]', '【30초 퀴즈】', '[집중력 테스트]', '🔥', '[LEVEL 1~{n}]', '[{n}단계 챌린지]'];
+    const T_HOOK = [
+      '{big}', '{big}', '{big}',
+      '{n}문제 다 맞히면 천재', '99%가 못 찾는 문제', '끝까지 찾으면 레전드', '상위 1%만 찾는다',
+      '이걸 찾으면 눈썰미 인정', '마지막 문제 실화', '10명 중 1명만 성공', '찾을 때까지 못 나가요',
+      '눈 크게 뜨고 보세요', '몇 개나 찾을 수 있을까', '천재만 찾는다는 그 퀴즈', '1초 만에 찾으면 고수',
+      '가족 중 누가 제일 빠를까', '친구랑 대결해 보세요', '오늘 두뇌 상태 확인', '당신의 눈썰미 점수는',
+      '30초 안에 찾아보세요', '절대 쉽지 않아요', '진짜 어려운 {n}단계'
+    ];
+    const T_DESC = [
+      '{n}문제 눈썰미 테스트', '숨은 그림 찾기 {n}단계', '다른 하나 찾기 {n}문제', '30초 두뇌 퀴즈 {n}문제',
+      '집중력 테스트 {n}단계', '{types} 찾기 {n}문제', '{types} 퀴즈 모음', '틀린 그림 아니고 틀린 글자',
+      '관찰력 퀴즈 {n}문제', '눈썰미 챌린지 {n}단계'
+    ];
+    const T_SEP = [' | ', ' | ', ' - ', ' ✦ ', ' · '];
+    const T_EMOJI = ['', ' 👀', ' 🔍', ' 🧠', ' 🔥', ' ⏱', ' 🤯', ' 💯'];
+    const T_EN = ['ONLY 1% CAN FIND IT!', 'CAN YOU SPOT IT?', 'EAGLE EYES ONLY', 'FIND THE ODD ONE OUT', 'ARE YOU A GENIUS?'];
+    const SHORT_TYPE = {
+      number: '숫자', korean: '한글', alpha: '영문', symbol: '기호', mirror: '거울', flip: '뒤집기', angle: '각도',
+      color: '색깔', size: '크기', count: '개수 세기', wordKo: '숨은 단어', wordEn: '영어 단어'
+    };
+
+    let titleParts = null;
+    function rollTitleParts() {
+      const r = arr => Math.floor(Math.random() * arr.length);
+      titleParts = {
+        form: Math.random() < 0.12 ? 4 : [0, 0, 1, 2, 3][r([0, 0, 1, 2, 3])],
+        prefix: r(T_PREFIX), hook: r(T_HOOK), desc: r(T_DESC), sep: r(T_SEP), emoji: r(T_EMOJI), en: r(T_EN)
+      };
+    }
+
+    function buildTitle(n, big, modes) {
+      if (!titleParts) rollTitleParts();
+      const P = titleParts;
+      const types = [...new Set(modes.map(m => SHORT_TYPE[m]).filter(Boolean))].slice(0, 2).join('·') || '눈썰미';
+      const fill = t => t.replace(/\{n\}/g, n).replace(/\{big\}/g, big).replace(/\{types\}/g, types);
+      const clean = t => t.replace(/[!?.]+$/, '');
+      let prefix = fill(T_PREFIX[P.prefix]);
+      const hook = clean(fill(T_HOOK[P.hook]));
+      // 핵심 문구와 설명에 'N문제/N단계'가 겹치면 숫자 없는 설명으로 바꿈
+      let di = P.desc;
+      const hasN = t => new RegExp(`${n}(문제|단계)`).test(t);
+      if (hasN(hook)) for (let k = 0; k < T_DESC.length && hasN(fill(T_DESC[di])); k++) di = (di + 1) % T_DESC.length;
+      const desc = fill(T_DESC[di]);
+      const sep = T_SEP[P.sep];
+      let emoji = T_EMOJI[P.emoji];
+      // 앞머리 낱말이 문구나 설명에 또 나오면 앞머리 생략 (예: [30초 퀴즈] + 30초 안에…)
+      const words = prefix.replace(/[\[\]【】]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !/^[🔥]$/u.test(w));
+      if (words.some(w => (hook + desc).includes(w))) prefix = '';
+      if (hasN(prefix) && hasN(hook + desc)) prefix = '';
+      // 같은 이모지가 앞뒤로 두 번 나오지 않게
+      if (prefix && emoji.trim() && prefix.includes(emoji.trim())) emoji = '';
+      let title;
+      switch (P.form) {
+        case 1: title = `${hook}! ${desc}${emoji}`; break;
+        case 2: title = `${desc}${sep}${hook}${emoji}`; break;
+        case 3: title = `${prefix ? prefix + ' ' : ''}${desc} (${hook})${emoji}`; break;
+        case 4: title = `${T_EN[P.en]}${sep}${n} Level Brain Quiz${emoji || ' 👀'}`; break;
+        default: title = `${prefix ? prefix + ' ' : ''}${hook}${sep}${desc}${emoji}`;
+      }
+      title = title.replace(/\s+/g, ' ').replace(/!+/g, '!').trim();
+      return title.length > 100 ? title.slice(0, 100).trim() : title;
+    }
+
+    // 설명 첫 문장 조합
+    const D_OPEN = ['{n}문제 눈썰미 퀴즈!', '오늘의 두뇌 훈련 {n}문제!', '집중력 · 관찰력 테스트 {n}단계!', '단계가 올라갈수록 어려워지는 {n}문제!', '{big}'];
+    const D_ASK = ['30초 안에 다른 하나를 찾아보세요 👀', '끝까지 다 찾을 수 있을까요? 🧠', '몇 문제나 맞힐 수 있을까요? 🔍', '가족, 친구와 함께 도전해 보세요 🎉'];
+    let descParts = null;
+    const rollDescParts = () => { descParts = { open: rnd(D_OPEN.length), ask: rnd(D_ASK.length) }; };
+
+    let ytSig = '';
     function makeUploadText(reshuffle) {
       if (!batch.length) return;
       const n = batch.length;
-      if (reshuffle === true || !ytTitleTpl) {
-        ytTitleTpl = pickOther(YT_TITLES, ytTitleTpl);
-        ytIntroTpl = pickOther(YT_INTROS, ytIntroTpl);
-      }
+      if (reshuffle === true || !titleParts) { rollTitleParts(); rollDescParts(); }
       // 영상 내용(문제 · 문제 수 · 아웃트로 · 썸네일 문구)이 바뀌면 바로 다시 씀
       const sig = [batch.map(b => b.cfg.mode + ':' + b.cfg.base).join(','), $('outroSec').value,
-        $('thumbBig').value, ytTitleTpl, ytIntroTpl].join('|');
+        $('thumbBig').value, JSON.stringify(titleParts), JSON.stringify(descParts)].join('|');
       if (sig === ytSig) return;
       ytSig = sig;
       const big = ($('thumbBig').value || '').trim() || '눈썰미 테스트';
       const fill = t => t.replace(/\{n\}/g, n).replace(/\{big\}/g, big);
-      let title = fill(ytTitleTpl);
-      if (title.length > 100) title = title.slice(0, 100);
+      const title = buildTitle(n, big, batch.map(b => b.cfg.mode));
 
       // 유튜브 챕터: 첫 줄 00:00, 각 구간 10초 이상 (5초 인트로는 1번 문제에 포함)
       const outroSec = parseInt($('outroSec').value, 10) || 0;
@@ -2989,7 +3038,7 @@
       const types = [...new Set(batch.map(b => MODE_TITLE[b.cfg.mode]).filter(Boolean))];
       const tags = YT_TAGS.slice(0, 5).concat(shuffle(YT_TAGS.slice(5)).slice(0, 2));
       const desc = [
-        fill(ytIntroTpl),
+        `${fill(D_OPEN[(descParts || { open: 0 }).open])} ${D_ASK[(descParts || { ask: 0 }).ask]}`,
         '문제마다 25초 동안 찾고, 5초 뒤에 정답이 공개돼요.',
         '몇 문제나 맞혔는지 댓글로 알려 주세요 👇',
         '',
