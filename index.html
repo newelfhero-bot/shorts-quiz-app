@@ -254,6 +254,12 @@
               <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
                 <input type="checkbox" id="introMusic" checked class="w-5 h-5 accent-rose-500" /> 인트로(썸네일 5초)에 배경음 넣기
               </label>
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
+                <input type="checkbox" id="transOn" checked class="w-5 h-5 accent-rose-500" /> 화면 전환 효과 (1초, 10종 랜덤)
+              </label>
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
+                <input type="checkbox" id="whooshOn" checked class="w-5 h-5 accent-rose-500" /> 전환할 때 '슉' 효과음
+              </label>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label for="outroSec" class="block text-xs font-bold text-slate-400 mb-1.5">아웃트로 길이</label>
@@ -2300,6 +2306,25 @@
       });
       const cp = peak(ch, 0, 1.3) || 1;
       for (const sg of segs) {
+        if (sg.whoosh !== undefined) {
+          // '슉' 소리: 잡음이 낮은 소리에서 높은 소리로 빠르게 쓸려 올라감
+          const len = 0.6, n = Math.floor(len * sampleRate), s0 = Math.floor((sg.whoosh - len / 2) * sampleRate);
+          let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+          const tmp = new Float32Array(n);
+          let mx = 0;
+          for (let i = 0; i < n; i++) {
+            const u = i / n, f = 300 * Math.pow(12, u);
+            const w0 = 2 * Math.PI * f / sampleRate, alpha = Math.sin(w0) / (2 * 1.2);
+            const a0 = 1 + alpha, b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - alpha) / a0;
+            const x = noise();
+            const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+            x2 = x1; x1 = x; y2 = y1; y1 = y;
+            tmp[i] = y * Math.pow(Math.sin(Math.PI * u), 2);
+            mx = Math.max(mx, Math.abs(tmp[i]));
+          }
+          for (let i = 0; i < n; i++) if (s0 + i >= 0 && s0 + i < N) out[s0 + i] += tmp[i] * 0.12 / (mx || 1);
+          continue;
+        }
         if (sg.music) {
           const mus = synthMusic(sg.dur, sg.music, sampleRate);
           const s0 = Math.floor(sg.start * sampleRate);
@@ -2633,6 +2658,102 @@
       if (on) drawOutro(cv.getContext('2d'), cv.width, cv.height, true);
     }
 
+    // ===== 화면 전환 효과 (1초, 장면이 바뀌는 순간 앞뒤 0.5초씩) =====
+    const TRANSITIONS = ['페이드', '왼쪽으로 밀기', '위로 밀기', '확대 페이드', '닦아내기', '원형으로 열기', '블라인드', '하얀 번쩍', '회전 확대', '바둑판'];
+    const easeIO = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+    function drawTransition(ctx, type, A, B, p, W, H, seed) {
+      const e = easeIO(Math.max(0, Math.min(1, p)));
+      ctx.save();
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      if (type === 0) {                                   // 페이드
+        ctx.drawImage(A, 0, 0);
+        ctx.globalAlpha = e; ctx.drawImage(B, 0, 0);
+      } else if (type === 1) {                            // 왼쪽으로 밀기
+        ctx.drawImage(A, -W * e, 0);
+        ctx.drawImage(B, W * (1 - e), 0);
+      } else if (type === 2) {                            // 위로 밀기
+        ctx.drawImage(A, 0, -H * e);
+        ctx.drawImage(B, 0, H * (1 - e));
+      } else if (type === 3) {                            // 확대 페이드
+        ctx.drawImage(B, 0, 0);
+        const k = 1 + 0.45 * e;
+        ctx.globalAlpha = 1 - e;
+        ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2);
+        ctx.drawImage(A, 0, 0);
+      } else if (type === 4) {                            // 닦아내기 (비스듬히)
+        ctx.drawImage(A, 0, 0);
+        const x = (W + H * 0.4) * e;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(x, 0); ctx.lineTo(x - H * 0.4, H); ctx.lineTo(0, H); ctx.closePath();
+        ctx.save(); ctx.clip(); ctx.drawImage(B, 0, 0); ctx.restore();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - H * 0.4, H); ctx.stroke();
+      } else if (type === 5) {                            // 원형으로 열기
+        ctx.drawImage(A, 0, 0);
+        const r = Math.hypot(W, H) / 2 * e;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(W / 2, H / 2, Math.max(1, r), 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(B, 0, 0);
+        ctx.restore();
+        if (e < 1) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(W / 2, H / 2, Math.max(1, r), 0, Math.PI * 2); ctx.stroke(); }
+      } else if (type === 6) {                            // 블라인드
+        ctx.drawImage(A, 0, 0);
+        const n = 12, sw = W / n;
+        for (let i = 0; i < n; i++) {
+          const local = Math.max(0, Math.min(1, e * 1.6 - i / n * 0.6));
+          const w = sw * local;
+          if (w <= 0) continue;
+          ctx.save();
+          ctx.beginPath(); ctx.rect(i * sw + (sw - w) / 2, 0, w, H); ctx.clip();
+          ctx.drawImage(B, 0, 0);
+          ctx.restore();
+        }
+      } else if (type === 7) {                            // 하얀 번쩍
+        if (p < 0.5) { ctx.drawImage(A, 0, 0); ctx.globalAlpha = Math.min(1, p * 2); }
+        else { ctx.drawImage(B, 0, 0); ctx.globalAlpha = Math.min(1, (1 - p) * 2); }
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+      } else if (type === 8) {                            // 회전 확대
+        ctx.save();
+        const kb = 0.6 + 0.4 * e;
+        ctx.globalAlpha = e;
+        ctx.translate(W / 2, H / 2); ctx.rotate((1 - e) * -0.35); ctx.scale(kb, kb); ctx.translate(-W / 2, -H / 2);
+        ctx.drawImage(B, 0, 0);
+        ctx.restore();
+        ctx.save();
+        const ka = 1 - 0.5 * e;
+        ctx.globalAlpha = 1 - e;
+        ctx.translate(W / 2, H / 2); ctx.rotate(e * 0.35); ctx.scale(ka, ka); ctx.translate(-W / 2, -H / 2);
+        ctx.drawImage(A, 0, 0);
+        ctx.restore();
+      } else {                                            // 바둑판
+        ctx.drawImage(A, 0, 0);
+        const cols = 8, rows = Math.round(8 * H / W) || 5, tw = W / cols, th = H / rows;
+        const rnd2 = mulberry32(seed);
+        const order = [...Array(cols * rows).keys()].map(i => [i, rnd2()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+        const shown = Math.floor(order.length * e);
+        ctx.save();
+        ctx.beginPath();
+        for (let k = 0; k < shown; k++) { const i = order[k]; ctx.rect((i % cols) * tw, Math.floor(i / cols) * th, tw + 1, th + 1); }
+        ctx.clip();
+        ctx.drawImage(B, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 전환마다 서로 다른 효과를 무작위로 (연속 중복 없음)
+    function planTransitions(count) {
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        let t = rnd(TRANSITIONS.length);
+        while (out.length && t === out[out.length - 1]) t = rnd(TRANSITIONS.length);
+        out.push(t);
+      }
+      return out;
+    }
+
     // ===== 롱폼 한 번에 만들기 =====
     // 문제 하나 = 편집기 설정 + 만들어 둔 판(개수 세기/숨은 단어) + 정답 위치
     const PROBLEM_TOTAL = 30, PROBLEM_QUIZ = 25, INTRO_SEC = 5;
@@ -2845,24 +2966,62 @@
         drawOutro(outro.getContext('2d'), W, H, false);
       }
 
-      // 문제 화면은 그 문제 차례가 왔을 때 만들고, 끝나면 버림 (메모리 절약)
-      let cur = -1, layerQ = null, layerA = null, theme = null, barRect = null;
-      const drawFrame = t => {
-        if (t < INTRO_SEC) { ctx2d.drawImage(intro, 0, 0); return; }
-        if (outro && t >= outroStart) { ctx2d.drawImage(outro, 0, 0); return; }
-        const i = Math.min(n - 1, Math.floor((t - INTRO_SEC) / PROBLEM_TOTAL));
-        if (i !== cur) {
-          cur = i;
+      // 장면 목록: 0 = 썸네일, 1..n = 문제, n+1 = 아웃트로
+      const scenes = [{ kind: 'intro', start: 0 }];
+      batch.forEach((_, i) => scenes.push({ kind: 'q', i, start: INTRO_SEC + i * PROBLEM_TOTAL }));
+      if (outro) scenes.push({ kind: 'outro', start: outroStart });
+      const useTrans = $('transOn').checked;
+      const trans = planTransitions(scenes.length - 1);       // 장면 경계마다 효과 하나
+      const HALF = 0.5;
+      if (useTrans && $('whooshOn').checked && $('soundOn').checked) {
+        for (let k = 1; k < scenes.length; k++) segs.push({ whoosh: scenes[k].start });
+      }
+
+      // 문제 화면은 필요할 때 만들고, 멀어지면 버림 (메모리 절약)
+      const layers = new Map();
+      let cur = -1;
+      const barRect = getLayout(W, H).bar;
+      const getLayers = i => {
+        if (!layers.has(i)) {
           applyProblem(batch[i].cfg, false);
-          layerQ = snapshotLayer({ t: 0, quizDur: PROBLEM_QUIZ, reveal: false, noBar: true });
-          layerA = snapshotLayer({ t: PROBLEM_QUIZ, quizDur: PROBLEM_QUIZ, reveal: true });
-          theme = THEMES[batch[i].cfg.theme] || THEMES.cream;
-          barRect = getLayout(W, H).bar;
-          $('recTime').textContent = `${i + 1}/${n}번 문제`;
+          layers.set(i, {
+            q: snapshotLayer({ t: 0, quizDur: PROBLEM_QUIZ, reveal: false, noBar: true }),
+            a: snapshotLayer({ t: PROBLEM_QUIZ, quizDur: PROBLEM_QUIZ, reveal: true }),
+            theme: THEMES[batch[i].cfg.theme] || THEMES.cream
+          });
+          for (const k of [...layers.keys()]) if (k < i - 1 || k > i + 1) layers.delete(k);
         }
-        const lt = t - INTRO_SEC - i * PROBLEM_TOTAL;
-        if (lt >= PROBLEM_QUIZ) ctx2d.drawImage(layerA, 0, 0);
-        else { ctx2d.drawImage(layerQ, 0, 0); drawVideoBar(ctx2d, theme, barRect, { t: lt, quizDur: PROBLEM_QUIZ }); }
+        return layers.get(i);
+      };
+      // 한 장면의 장면 안 시각 lt 화면을 ctx에 그림
+      const drawScene = (c, sc, lt) => {
+        if (sc.kind === 'intro') { c.drawImage(intro, 0, 0); return; }
+        if (sc.kind === 'outro') { c.drawImage(outro, 0, 0); return; }
+        const L = getLayers(sc.i);
+        if (sc.i !== cur) { cur = sc.i; }
+        if (lt >= PROBLEM_QUIZ) c.drawImage(L.a, 0, 0);
+        else { c.drawImage(L.q, 0, 0); drawVideoBar(c, L.theme, barRect, { t: Math.max(0, lt), quizDur: PROBLEM_QUIZ }); }
+      };
+      const bufA = document.createElement('canvas'), bufB = document.createElement('canvas');
+      bufA.width = bufB.width = W; bufA.height = bufB.height = H;
+      const ctxA = bufA.getContext('2d'), ctxB = bufB.getContext('2d');
+
+      const drawFrame = t => {
+        let k = scenes.length - 1;
+        while (k > 0 && t < scenes[k].start) k--;
+        // 경계 앞뒤 0.5초면 전환 효과
+        if (useTrans) {
+          const next = k + 1 < scenes.length && scenes[k + 1].start - t <= HALF ? k + 1 : (t - scenes[k].start < HALF && k > 0 ? k : -1);
+          if (next > 0) {
+            const b = scenes[next].start, prev = scenes[next - 1];
+            const p = (t - (b - HALF)) / (2 * HALF);
+            drawScene(ctxA, prev, b - 0.001 - prev.start);
+            drawScene(ctxB, scenes[next], t - b);
+            drawTransition(ctx2d, trans[next - 1], bufA, bufB, p, W, H, 1000 + next);
+            return;
+          }
+        }
+        drawScene(ctx2d, scenes[k], t - scenes[k].start);
       };
 
       recording = true;
@@ -2879,7 +3038,7 @@
         console.error(err);
         failed = err;
       }
-      layerQ = layerA = null;
+      layers.clear();
       videoFx = null;
       recording = false;
       setRecUI(false);
