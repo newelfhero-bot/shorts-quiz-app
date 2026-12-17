@@ -273,7 +273,7 @@
                 <input type="text" id="outroText" value="다른 퀴즈도 도전해 보세요!" oninput="drawOutroPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
               </div>
               <canvas id="outroCanvas" width="1920" height="1080" class="w-full rounded-lg border-2 border-slate-700 block" style="aspect-ratio:16/9"></canvas>
-              <p class="text-[11px] text-slate-500">점선 칸은 유튜브 스튜디오 <b>최종 화면</b>에서 '동영상'(2개)과 '구독' 요소를 올려 둘 자리예요. 유튜브 최종 화면은 영상 마지막 5~20초에 넣을 수 있어요.</p>
+              <p class="text-[11px] text-slate-500">점선 칸은 미리보기에만 보이고 <b>영상에서는 빈 공간</b>이에요. 유튜브 스튜디오 <b>최종 화면</b>에서 '동영상'(2개)과 '구독' 요소를 이 자리에 올리면 돼요. 유튜브 최종 화면은 영상 마지막 5~20초에 넣을 수 있어요.</p>
               <button type="button" onclick="previewMusic('intro')" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 인트로 배경음 듣기</button>
               <button type="button" onclick="previewMusic('outro')" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">🔈 아웃트로 배경음 듣기</button>
             </div>
@@ -2537,7 +2537,8 @@
     }
 
     // ===== 아웃트로 화면 (유튜브 최종 화면용 자리 포함) =====
-    function drawOutro(ctx, W, H) {
+    // guides: true면 유튜브 최종 화면 자리를 점선으로 표시 (앱 미리보기 전용, 영상에는 빈 공간)
+    function drawOutro(ctx, W, H, guides) {
       const FONT = '"Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
       const B = THUMB_BGS[thumbState ? thumbState.bg : 0] || THUMB_BGS[0];
       ctx.save();
@@ -2547,7 +2548,7 @@
 
       // 오른쪽: 다음 영상 자리 2개 (16:9)
       const vw = 720, vh = 405, vx = W - vw - 90;
-      [[110], [H - vh - 110]].forEach(([vy], i) => {
+      if (guides) [[110], [H - vh - 110]].forEach(([vy], i) => {
         ctx.save();
         fillAndStrokeRoundRect(ctx, vx, vy, vw, vh, 26, 'rgba(0,0,0,.28)', null, 0);
         ctx.setLineDash([26, 16]);
@@ -2607,8 +2608,9 @@
       ctx.fillStyle = B.ribbonText;
       drawRich(ctx, rib, tcx, ry + rh / 2 + 3, 'center');
 
-      // 구독 버튼 자리 (큰 동그라미)
+      // 구독 버튼 자리 (큰 동그라미) — 미리보기에서만 표시
       const cx = tcx, cy = 875, r = 150;
+      if (!guides) return;
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
@@ -2626,7 +2628,7 @@
       if (!cv || format !== 'long') return;
       const on = (parseInt($('outroSec').value, 10) || 0) > 0;
       cv.style.display = on ? '' : 'none';
-      if (on) drawOutro(cv.getContext('2d'), cv.width, cv.height);
+      if (on) drawOutro(cv.getContext('2d'), cv.width, cv.height, true);
     }
 
     // ===== 롱폼 한 번에 만들기 =====
@@ -2838,7 +2840,7 @@
       if (outroSec) {
         outro = document.createElement('canvas');
         outro.width = W; outro.height = H;
-        drawOutro(outro.getContext('2d'), W, H);
+        drawOutro(outro.getContext('2d'), W, H, false);
       }
 
       // 문제 화면은 그 문제 차례가 왔을 때 만들고, 끝나면 버림 (메모리 절약)
