@@ -223,6 +223,37 @@
           실시간 미리보기 (저장 시 <strong id="sizeLabel" class="text-slate-200">1080 × 1920px</strong> 원본 화질)
         </p>
 
+        <!-- 롱폼 한 번에 만들기 -->
+        <div id="batchSection" class="hidden w-full mt-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+          <h2 class="text-sm font-black text-white">🎞️ 롱폼 한 번에 만들기</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="thumbN" class="block text-xs font-bold text-slate-400 mb-1.5">문제 수</label>
+              <input type="number" id="thumbN" value="6" min="1" max="12" oninput="refreshThumbN();updateBatchInfo()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="batchMix" class="block text-xs font-bold text-slate-400 mb-1.5">문제 구성</label>
+              <select id="batchMix" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-base font-bold text-white focus:outline-none focus:border-amber-400">
+                <option value="same">지금 유형 · 테마로</option>
+                <option value="mode">유형 섞기</option>
+                <option value="all">유형 · 테마 모두 섞기</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" onclick="makeBatch()" class="w-full py-3.5 rounded-xl bg-violet-500 hover:bg-violet-400 active:scale-[0.99] text-white font-black text-sm transition">🧩 문제 <span id="batchNLabel">6</span>개 만들기</button>
+
+          <div id="batchList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+          <div id="batchActions" class="hidden space-y-2.5">
+            <p class="text-[11px] text-slate-400">카드를 눌러 선택한 뒤 바꿀 수 있어요. <span id="batchSelInfo" class="text-amber-300 font-bold"></span></p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="replaceSelected()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">🎲 선택 문제 새로 만들기</button>
+              <button type="button" onclick="replaceWithEditor()" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm">📥 지금 화면 문제로 바꾸기</button>
+            </div>
+            <button type="button" onclick="exportBatch()" class="w-full py-4 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-black text-base shadow-lg shadow-rose-500/20 transition">🎬 롱폼 전체 영상 만들기<br><span id="batchDurLabel" class="text-[11px] font-bold opacity-90"></span></button>
+          </div>
+        </div>
+
         <!-- 유튜브 썸네일 (롱폼 전용) -->
         <div id="thumbSection" class="hidden w-full mt-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
           <h2 class="text-sm font-black text-white">🖼️ 유튜브 썸네일 <span class="text-slate-400 font-bold">1280 × 720</span></h2>
@@ -236,11 +267,7 @@
               <label for="thumbSmall" class="block text-xs font-bold text-slate-400 mb-1.5">작은 문구</label>
               <input type="text" id="thumbSmall" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-amber-400" />
             </div>
-            <div>
-              <label for="thumbN" class="block text-xs font-bold text-slate-400 mb-1.5">문제 수</label>
-              <input type="number" id="thumbN" value="6" min="1" max="30" oninput="refreshThumbN()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
-            </div>
-            <div>
+            <div class="col-span-2">
               <label for="thumbBadge" class="block text-xs font-bold text-slate-400 mb-1.5">모서리 배지</label>
               <input type="text" id="thumbBadge" oninput="drawThumb()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-center text-white focus:outline-none focus:border-amber-400" />
             </div>
@@ -749,7 +776,7 @@
     const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
     // 선택한 유형으로 새 문제 (직전 문제와 겹치지 않게)
-    function generateForMode() {
+    function generateForMode(silent) {
       const mode = document.getElementById('mode').value;
       const M = MODES[mode] || MODES.number;
       const curB = document.getElementById('baseChar').value;
@@ -766,7 +793,7 @@
       document.getElementById('targetChar').value = t;
       document.getElementById('preset').value = '';
       randomizePosition();
-      showToast(M.kind === 'char' ? `✨ ${b} 속 ${t}` : `✨ ${M.name}: ${b}`);
+      if (silent !== true) showToast(M.kind === 'char' ? `✨ ${b} 속 ${t}` : `✨ ${M.name}: ${b}`);
     }
 
     function clampRC() {
@@ -904,6 +931,7 @@
       document.getElementById('sizeLabel').textContent = `${F.w} × ${F.h}px`;
       document.getElementById('vidLabel').textContent = `${format === 'long' ? 30 : 10}초 동영상`;
       document.getElementById('thumbSection').classList.toggle('hidden', format !== 'long');
+      document.getElementById('batchSection').classList.toggle('hidden', format !== 'long');
       // 상단 배지: 숏폼 10초 / 롱폼 30초 (직접 고친 문구는 그대로 둠)
       const bt = document.getElementById('badgeText');
       const sec = format === 'long' ? 30 : 10;
@@ -2082,13 +2110,13 @@
       let offset = ftyp.length + 8;
       const payload = [];
       for (const t of tracks) for (const s of t.samples) { s.offset = offset; offset += s.data.length; payload.push(s.data); }
-      const mdatBody = cat(payload);
-      const mdat = cat([bytes(be32(8 + mdatBody.length)), bytes(ascii('mdat')), mdatBody]);
+      // 긴 영상도 메모리를 아끼도록 큰 덩어리로 합치지 않고 조각 그대로 파일을 만듦
+      const mdatHead = cat([bytes(be32(offset - ftyp.length)), bytes(ascii('mdat'))]);
       const MT = 1000;
       const movieDur = Math.max(...tracks.map(t => Math.round(t.duration / t.timescale * MT)));
       const mvhd = fullbox('mvhd', 0, 0, be32(0), be32(0), be32(MT), be32(movieDur), be32(0x00010000), be16(0x0100), u8(10), MATRIX, u8(24), be32(tracks.length + 1));
       const moov = box('moov', mvhd, ...tracks.map((t, i) => trakBox(t, i + 1, MT)));
-      return new Blob([ftyp, mdat, moov], { type: qt ? 'video/quicktime' : 'video/mp4' });
+      return new Blob([ftyp, mdatHead, ...payload, moov], { type: qt ? 'video/quicktime' : 'video/mp4' });
     }
 
     // --- 째깍 소리를 미리 만들어 AAC로 압축 ---
@@ -2199,7 +2227,9 @@
     }
 
     // ===== 효과음을 직접 계산해서 만들기 (아이폰 오디오 엔진에 의존하지 않음) =====
-    function synthSounds(total, quizDur, sampleRate) {
+    // segs: [{ start: 시작 초, quizDur: 문제 시간, reveal: 정답 공개 띵동 여부 }]
+    function synthSounds(total, segs, sampleRate) {
+      if (typeof segs === 'number') segs = [{ start: 0, quizDur: segs, reveal: segs < total }];
       const N = Math.ceil(total * sampleRate);
       const out = new Float32Array(N);
       let seed = 12345;
@@ -2232,22 +2262,25 @@
 
       // 0.25초마다 '째깍' (강·약 번갈아)
       const tick = makeSecondTick(sampleRate);
-      const count = Math.round(quizDur / TICK_STEP);
-      for (let k = 0; k < count; k++) {
-        const s0 = Math.floor((k * TICK_STEP + 0.02) * sampleRate);
-        const vol = k % 2 === 0 ? TICK_STRONG : TICK_WEAK;
-        for (let i = 0; i < tick.length && s0 + i < N; i++) out[s0 + i] += tick[i] * vol;
-      }
-
-      // 정답 공개 띵동 (롱폼)
-      if (quizDur < total) {
-        const ch = new Float32Array(N);
-        [[1046.5, 0], [1568, 0.16]].forEach(([f, d]) => {
-          tone(ch, quizDur + 0.02 + d, f, 0.9, 0.3);
-          tone(ch, quizDur + 0.02 + d, f * 2, 0.9, 0.06);
-        });
-        const cp = peak(ch, quizDur, quizDur + 1.2) || 1;
-        for (let i = 0; i < N; i++) out[i] += ch[i] * 0.38 / cp;
+      // 띵동 한 번 소리를 미리 만들어 둠
+      const chLen = Math.ceil(1.3 * sampleRate);
+      const ch = new Float32Array(chLen);
+      [[1046.5, 0], [1568, 0.16]].forEach(([f, d]) => {
+        tone(ch, 0.02 + d, f, 0.9, 0.3);
+        tone(ch, 0.02 + d, f * 2, 0.9, 0.06);
+      });
+      const cp = peak(ch, 0, 1.3) || 1;
+      for (const sg of segs) {
+        const count = Math.round(sg.quizDur / TICK_STEP);
+        for (let k = 0; k < count; k++) {
+          const s0 = Math.floor((sg.start + k * TICK_STEP + 0.02) * sampleRate);
+          const vol = k % 2 === 0 ? TICK_STRONG : TICK_WEAK;
+          for (let i = 0; i < tick.length && s0 + i < N; i++) out[s0 + i] += tick[i] * vol;
+        }
+        if (sg.reveal) {
+          const s0 = Math.floor((sg.start + sg.quizDur) * sampleRate);
+          for (let i = 0; i < chLen && s0 + i < N; i++) out[s0 + i] += ch[i] * 0.38 / cp;
+        }
       }
       return out;
     }
@@ -2269,9 +2302,9 @@
       return { kind: 'pcm', timescale: sampleRate, sampleRate, channels: 2, chunkFrames: per, samples, duration: pcm.length };
     }
 
-    async function encodeTicks(total, quizDur) {
+    async function encodeTicks(total, segs) {
       const sampleRate = 48000;
-      const pcm = synthSounds(total, quizDur, sampleRate);
+      const pcm = synthSounds(total, segs, sampleRate);
       let m = 0;
       for (let i = 0; i < pcm.length; i++) m = Math.max(m, Math.abs(pcm[i]));
       const track = pcmTrackStereo(pcm, sampleRate);
@@ -2287,7 +2320,8 @@
       return null;
     }
 
-    async function encodeVideoExact(total, quizDur, drawFrame, onProgress) {
+    async function encodeVideoExact(total, segs, drawFrame, onProgress) {
+      if (typeof segs === 'number') segs = [{ start: 0, quizDur: segs, reveal: segs < total }];
       const canvas = document.getElementById('quizCanvas');
       const W = canvas.width, H = canvas.height;
       const cfg = await pickVideoConfig(W, H);
@@ -2331,7 +2365,7 @@
       const tracks = [video];
       if (document.getElementById('soundOn').checked) {
         try {
-          const audio = await encodeTicks(total, quizDur);
+          const audio = await encodeTicks(total, segs);
           if (audio) tracks.push(audio); else showToast('이 기기는 효과음 넣기를 지원하지 않아 소리 없이 저장해요');
         } catch (e) { showToast('효과음 없이 저장해요'); }
       }
@@ -2380,6 +2414,229 @@
       if (cancelRec) { cancelRec = false; showToast('동영상 만들기를 취소했어요'); return; }
       if (failed || !blob) { showToast('빠른 방식이 안 돼서 실시간 녹화로 만들어요'); return recordVideoRealtime(); }
       openVideoModal(blob, blob.type === 'video/quicktime' ? 'mov' : 'mp4', blob.hasSound);
+    }
+
+
+    // ===== 롱폼 한 번에 만들기 =====
+    // 문제 하나 = 편집기 설정 + 만들어 둔 판(개수 세기/숨은 단어) + 정답 위치
+    const PROBLEM_TOTAL = 30, PROBLEM_QUIZ = 25, INTRO_SEC = 5;
+    let batch = [];            // [{ cfg, preview, sel }]
+    const $ = id => document.getElementById(id);
+    const clone = o => (o == null ? o : JSON.parse(JSON.stringify(o)));
+
+    function captureProblem() {
+      return {
+        mode: $('mode').value, base: $('baseChar').value, target: $('targetChar').value,
+        theme: $('theme').value, cellStyle: $('cellStyle').value, rows: $('rows').value, cols: $('cols').value,
+        diff: $('angleDiff').value, dir: $('wordDir').value, badge: $('badgeText').value, sub: $('subText').value,
+        ansRow, ansCol, puzzle: clone(puzzle)
+      };
+    }
+
+    function applyProblem(p, draw = true) {
+      $('mode').value = p.mode;
+      applyModeUI(p.mode, false);
+      $('baseChar').value = p.base;
+      $('targetChar').value = p.target;
+      $('theme').value = p.theme;
+      $('cellStyle').value = p.cellStyle;
+      $('rows').value = p.rows;
+      $('cols').value = p.cols;
+      $('angleDiff').value = p.diff;
+      $('wordDir').value = p.dir;
+      $('badgeText').value = p.badge;
+      $('subText').value = p.sub;
+      ansRow = p.ansRow;
+      ansCol = p.ansCol;
+      puzzle = clone(p.puzzle);
+      if (draw) drawQuiz();
+    }
+
+    // 지금 화면 상태의 '첫 화면'(진행 바 0초)을 작은 그림으로
+    function problemPreview() {
+      const qc = $('quizCanvas');
+      const prev = videoFx;
+      videoFx = { t: 0, quizDur: PROBLEM_QUIZ, reveal: false };
+      drawQuiz();
+      videoFx = prev;
+      const c = document.createElement('canvas');
+      c.width = 480; c.height = 270;
+      c.getContext('2d').drawImage(qc, 0, 0, 480, 270);
+      return c.toDataURL('image/jpeg', 0.8);
+    }
+
+    // 새 문제 하나 만들기 (구성 설정에 따라 유형/테마를 섞음)
+    function newProblem(baseCfg, usedKeys) {
+      const mix = $('batchMix').value;
+      applyProblem(baseCfg, false);
+      if (mix !== 'same') {
+        const mode = pickOne(Object.keys(MODES));
+        $('mode').value = mode;
+        applyModeUI(mode, true);
+      }
+      if (mix === 'all') {
+        $('theme').value = pickOne(Object.keys(THEMES));
+        $('cellStyle').value = pickOne(['plain', 'plain', 'tile', 'bubble', 'checker']);
+      }
+      for (let k = 0; k < 8; k++) {
+        generateForMode(true);
+        const key = $('mode').value + '|' + $('baseChar').value + '|' + $('targetChar').value;
+        if (!usedKeys.has(key)) { usedKeys.add(key); break; }
+      }
+      drawQuiz();
+      return { cfg: captureProblem(), preview: problemPreview(), sel: false };
+    }
+
+    const problemLabel = c => {
+      const M = MODES[c.mode] || MODES.number;
+      return M.kind === 'char' || M.kind === 'count' ? `${M.name} · ${c.base}` : `${M.name} · ${c.base}`;
+    };
+
+    function updateBatchInfo() {
+      const n = thumbN();
+      $('batchNLabel').textContent = n;
+      const cnt = batch.length;
+      const sec = INTRO_SEC + PROBLEM_TOTAL * cnt;
+      $('batchDurLabel').textContent = cnt
+        ? `썸네일 ${INTRO_SEC}초 + ${cnt}문제 × ${PROBLEM_TOTAL}초 = ${Math.floor(sec / 60)}분 ${sec % 60}초`
+        : '';
+      const sel = batch.filter(b => b.sel).length;
+      $('batchSelInfo').textContent = sel ? `${sel}개 선택됨` : '';
+      $('batchActions').classList.toggle('hidden', !cnt);
+    }
+
+    function renderBatchList() {
+      const list = $('batchList');
+      list.innerHTML = '';
+      batch.forEach((b, i) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'relative text-left rounded-xl overflow-hidden border-4 transition ' +
+          (b.sel ? 'border-amber-400' : 'border-slate-700');
+        card.setAttribute('aria-pressed', b.sel ? 'true' : 'false');
+        const img = document.createElement('img');
+        img.src = b.preview;
+        img.alt = `${i + 1}번 문제 첫 화면`;
+        img.className = 'w-full block';
+        const tag = document.createElement('div');
+        tag.className = 'absolute top-1 left-1 px-2 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-black';
+        tag.textContent = `${i + 1}번`;
+        const cap = document.createElement('div');
+        cap.className = 'px-2 py-1.5 bg-slate-950 text-[11px] font-bold text-slate-200 truncate';
+        cap.textContent = problemLabel(b.cfg);
+        const chk = document.createElement('div');
+        chk.className = 'absolute top-1 right-1 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ' +
+          (b.sel ? 'bg-amber-400 text-slate-950' : 'bg-black/60 text-white/70');
+        chk.textContent = b.sel ? '✓' : '';
+        card.append(img, tag, chk, cap);
+        card.onclick = () => { b.sel = !b.sel; renderBatchList(); };
+        list.appendChild(card);
+      });
+      updateBatchInfo();
+    }
+
+    function withBusy(fn) {
+      const keep = captureProblem();
+      try { return fn(keep); }
+      finally { applyProblem(keep); }
+    }
+
+    function makeBatch() {
+      const n = thumbN();
+      withBusy(keep => {
+        const used = new Set();
+        batch = [];
+        for (let i = 0; i < n; i++) batch.push(newProblem(keep, used));
+      });
+      // 편집기에는 1번 문제를 띄워서 썸네일 퀴즈 카드에도 1번이 보이게
+      applyProblem(batch[0].cfg);
+      renderBatchList();
+      showToast(`🧩 ${n}문제를 만들었어요`);
+    }
+
+    function replaceSelected() {
+      const idx = batch.map((b, i) => (b.sel ? i : -1)).filter(i => i >= 0);
+      if (!idx.length) { showToast('바꿀 문제 카드를 먼저 눌러 선택해 주세요'); return; }
+      withBusy(keep => {
+        const used = new Set(batch.map(b => b.cfg.mode + '|' + b.cfg.base + '|' + b.cfg.target));
+        idx.forEach(i => { batch[i] = newProblem(batch[i].cfg, used); });
+      });
+      renderBatchList();
+      showToast(`🎲 ${idx.length}개 문제를 바꿨어요`);
+    }
+
+    function replaceWithEditor() {
+      const idx = batch.map((b, i) => (b.sel ? i : -1)).filter(i => i >= 0);
+      if (idx.length !== 1) { showToast('바꿀 문제 카드를 1개만 선택해 주세요'); return; }
+      const cfg = captureProblem();
+      batch[idx[0]] = { cfg, preview: withBusy(() => { applyProblem(cfg); return problemPreview(); }), sel: false };
+      renderBatchList();
+      showToast(`📥 ${idx[0] + 1}번을 지금 화면 문제로 바꿨어요`);
+    }
+
+    // 썸네일 5초 + 문제마다 30초(25초 문제 + 5초 정답)를 한 영상으로
+    async function exportBatch() {
+      if (recording || !batch.length) return;
+      if (!(window.VideoEncoder && window.VideoFrame)) {
+        showToast('이 기기에서는 전체 영상 만들기를 지원하지 않아요 (iOS 16.4 이상 필요)');
+        return;
+      }
+      const qc = $('quizCanvas');
+      const ctx2d = qc.getContext('2d');
+      const W = qc.width, H = qc.height;
+      const keep = captureProblem();
+
+      // 썸네일 화면 (1280×720 → 1920×1080)
+      drawThumb();
+      const intro = document.createElement('canvas');
+      intro.width = W; intro.height = H;
+      intro.getContext('2d').drawImage($('thumbCanvas'), 0, 0, W, H);
+
+      const n = batch.length;
+      const total = INTRO_SEC + PROBLEM_TOTAL * n;
+      const segs = batch.map((_, i) => ({ start: INTRO_SEC + i * PROBLEM_TOTAL, quizDur: PROBLEM_QUIZ, reveal: true }));
+
+      // 문제 화면은 그 문제 차례가 왔을 때 만들고, 끝나면 버림 (메모리 절약)
+      let cur = -1, layerQ = null, layerA = null, theme = null, barRect = null;
+      const drawFrame = t => {
+        if (t < INTRO_SEC) { ctx2d.drawImage(intro, 0, 0); return; }
+        const i = Math.min(n - 1, Math.floor((t - INTRO_SEC) / PROBLEM_TOTAL));
+        if (i !== cur) {
+          cur = i;
+          applyProblem(batch[i].cfg, false);
+          layerQ = snapshotLayer({ t: 0, quizDur: PROBLEM_QUIZ, reveal: false, noBar: true });
+          layerA = snapshotLayer({ t: PROBLEM_QUIZ, quizDur: PROBLEM_QUIZ, reveal: true });
+          theme = THEMES[batch[i].cfg.theme] || THEMES.cream;
+          barRect = getLayout(W, H).bar;
+          $('recTime').textContent = `${i + 1}/${n}번 문제`;
+        }
+        const lt = t - INTRO_SEC - i * PROBLEM_TOTAL;
+        if (lt >= PROBLEM_QUIZ) ctx2d.drawImage(layerA, 0, 0);
+        else { ctx2d.drawImage(layerQ, 0, 0); drawVideoBar(ctx2d, theme, barRect, { t: lt, quizDur: PROBLEM_QUIZ }); }
+      };
+
+      recording = true;
+      cancelRec = false;
+      setRecUI(true);
+      let blob = null, failed = null;
+      try {
+        blob = await encodeVideoExact(total, segs, drawFrame, p => {
+          const label = cur < 0 ? '썸네일' : `${cur + 1}/${n}번 문제`;
+          $('recTime').textContent = `${label} · ${Math.round(p * 100)}%`;
+          $('recBar').style.width = `${Math.round(p * 100)}%`;
+        });
+      } catch (err) {
+        console.error(err);
+        failed = err;
+      }
+      layerQ = layerA = null;
+      videoFx = null;
+      recording = false;
+      setRecUI(false);
+      applyProblem(keep);
+      if (cancelRec) { cancelRec = false; showToast('동영상 만들기를 취소했어요'); return; }
+      if (failed || !blob) { showToast('전체 영상을 만들지 못했어요: ' + (failed ? failed.message : '알 수 없는 오류')); return; }
+      openVideoModal(blob, blob.type === 'video/quicktime' ? 'mov' : 'mp4', blob.hasSound, `quiz_long_${n}problems_${total}s`);
     }
 
     async function recordVideoRealtime() {
@@ -2478,9 +2735,9 @@
       openVideoModal(blob, ext, !!audioDest);
     }
 
-    function openVideoModal(blob, ext, hasSound) {
+    function openVideoModal(blob, ext, hasSound, baseName) {
       if (lastVideo && lastVideo.url) URL.revokeObjectURL(lastVideo.url);
-      const name = `quiz_${format}_${format === 'long' ? 30 : 10}s_${Date.now()}.${ext}`;
+      const name = `${baseName || `quiz_${format}_${format === 'long' ? 30 : 10}s`}_${Date.now()}.${ext}`;
       const url = URL.createObjectURL(blob);
       lastVideo = { blob, ext, name, url };
       const v = document.getElementById('videoPreview');
