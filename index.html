@@ -2744,14 +2744,44 @@
     }
 
     // 전환마다 서로 다른 효과를 무작위로 (연속 중복 없음)
-    function planTransitions(count) {
+    // strongOnly[i]: 문제 → 문제 경계는 눈에 잘 띄는 효과만 (단순 페이드 제외)
+    function planTransitions(count, strongOnly = []) {
       const out = [];
       for (let i = 0; i < count; i++) {
         let t = rnd(TRANSITIONS.length);
-        while (out.length && t === out[out.length - 1]) t = rnd(TRANSITIONS.length);
+        while ((out.length && t === out[out.length - 1]) || (strongOnly[i] && t === 0)) t = rnd(TRANSITIONS.length);
         out.push(t);
       }
       return out;
+    }
+
+    // 전환 중간에 잠깐 뜨는 '2번 문제' 제목 카드
+    function drawProblemCard(ctx, W, H, p, label, sub) {
+      const a = Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
+      if (a <= 0.01) return;
+      const FONT = '"Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif';
+      const k = 0.75 + 0.25 * Math.min(1, p * 2);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(k, k);
+      ctx.rotate(-3 * Math.PI / 180);
+      ctx.font = `900 150px ${FONT}`;
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 160, bh = 300;
+      ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
+      fillAndStrokeRoundRect(ctx, -bw / 2, -bh / 2, bw, bh, 60, '#ff2d55', '#ffffff', 12);
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, -18);
+      ctx.font = `800 48px ${FONT}`;
+      ctx.fillStyle = '#ffe066';
+      ctx.fillText(sub, 0, 92);
+      ctx.restore();
     }
 
     // ===== 롱폼 한 번에 만들기 =====
@@ -2971,7 +3001,7 @@
       batch.forEach((_, i) => scenes.push({ kind: 'q', i, start: INTRO_SEC + i * PROBLEM_TOTAL }));
       if (outro) scenes.push({ kind: 'outro', start: outroStart });
       const useTrans = $('transOn').checked;
-      const trans = planTransitions(scenes.length - 1);       // 장면 경계마다 효과 하나
+      const trans = planTransitions(scenes.length - 1, scenes.slice(1).map((sc, k) => sc.kind === 'q' && scenes[k].kind === 'q'));
       const HALF = 0.5;
       if (useTrans && $('whooshOn').checked && $('soundOn').checked) {
         for (let k = 1; k < scenes.length; k++) segs.push({ whoosh: scenes[k].start });
@@ -3018,6 +3048,8 @@
             drawScene(ctxA, prev, b - 0.001 - prev.start);
             drawScene(ctxB, scenes[next], t - b);
             drawTransition(ctx2d, trans[next - 1], bufA, bufB, p, W, H, 1000 + next);
+            const sc = scenes[next];
+            if (sc.kind === 'q') drawProblemCard(ctx2d, W, H, p, `${sc.i + 1}번 문제`, sc.i === n - 1 ? 'LAST QUIZ!' : `LEVEL ${sc.i + 1} / ${n}`);
             return;
           }
         }
